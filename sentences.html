@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>📝 Complete the Sentence - ABC Kids</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',sans-serif;background:linear-gradient(135deg,#E8F4FD,#F0E6FF);min-height:100vh;padding:12px;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center}
+.top-bar{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 16px;background:rgba(255,255,255,0.95);backdrop-filter:blur(8px);box-shadow:0 2px 10px rgba(0,0,0,0.08)}
+.top-bar-inner{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:480px}
+.home-btn{background:none;border:none;font-size:1.5em;cursor:pointer;padding:6px;border-radius:10px;transition:background 0.2s}
+.home-btn:active{background:#f0f0f0}
+.coin-display{background:linear-gradient(135deg,#FFF8E1,#FFFDE7);padding:6px 14px;border-radius:20px;border:2px solid #FFE082;font-weight:bold;font-size:0.95em;color:#B8860B;transition:transform 0.2s}
+.speak-btn{background:linear-gradient(135deg,#4c51bf,#667eea);color:white;border:none;border-radius:10px;padding:6px 12px;font-size:0.9em;cursor:pointer;font-weight:bold;transition:transform 0.2s}
+.speak-btn:active{transform:scale(0.95)}
+.container{width:100%;max-width:480px;margin:60px auto 0;padding:10px 0}
+.header{text-align:center;background:white;border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 4px 15px rgba(0,0,0,0.08)}
+.header h1{font-size:1.3em;color:#4c51bf}
+.level-info{font-size:0.85em;color:#718096;margin-top:4px}
+.instruction-hint{font-size:0.75em;color:#a0aec0;margin-top:6px;direction:rtl;font-style:italic}
+.word-bank{background:white;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 4px 15px rgba(0,0,0,0.08)}
+.word-bank h3{color:#4c51bf;margin-bottom:10px;font-size:0.9em;text-align:center}
+.word-bank-items{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.word-chip{padding:8px 14px;background:#f0f4ff;border:2px solid #c3dafe;border-radius:12px;font-weight:bold;font-size:0.95em;color:#2d3748;cursor:pointer;transition:all 0.2s;user-select:none;-webkit-user-select:none;touch-action:none}
+.word-chip:active{transform:scale(0.93)}
+.word-chip.used{opacity:0.3;pointer-events:none;background:#e2e8f0;border-color:#e2e8f0;transform:none;box-shadow:none}
+.word-chip.selected{
+    background:linear-gradient(135deg,#bee3f8,#90cdf4);
+    border-color:#3182ce;
+    transform:scale(1.1) translateY(-4px);
+    box-shadow:0 6px 20px rgba(49,130,206,0.4),0 0 15px rgba(49,130,206,0.2);
+    animation:pulse-glow 1s ease-in-out infinite;
+    z-index:10;
+    position:relative;
+}
+@keyframes pulse-glow{
+    0%,100%{box-shadow:0 6px 20px rgba(49,130,206,0.4),0 0 15px rgba(49,130,206,0.2)}
+    50%{box-shadow:0 8px 25px rgba(49,130,206,0.6),0 0 25px rgba(49,130,206,0.35)}
+}
+.sentences-area{background:white;border-radius:14px;padding:14px;box-shadow:0 4px 15px rgba(0,0,0,0.08)}
+.sentence-row{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:12px 8px;border-bottom:1px solid #f0f0f0;font-size:1em;line-height:1.7}
+.sentence-row:last-child{border-bottom:none}
+.sentence-num{font-weight:bold;color:#4c51bf;min-width:22px}
+.sentence-blank{display:inline-flex;align-items:center;justify-content:center;min-width:70px;height:34px;border-bottom:3px solid #cbd5e0;margin:0 3px;padding:0 8px;font-weight:bold;color:#4c51bf;cursor:pointer;border-radius:6px;transition:all 0.2s;background:#f7fafc}
+.sentence-blank:active{background:#ebf4ff}
+.sentence-blank.highlight-drop{border-bottom-color:#3182ce;background:#ebf8ff;transform:scale(1.05);box-shadow:0 0 10px rgba(49,130,206,0.3)}
+.sentence-blank.filled{border-bottom-color:#48bb78;background:#f0fff4;color:#276749}
+.sentence-blank.wrong{border-bottom-color:#fc8181;background:#fff5f5;color:#c53030;animation:shake 0.4s}
+.sentence-blank.correct{border-bottom-color:#48bb78;background:#c6f6d5;color:#22543d}
+.sentence-emoji{font-size:1.3em;margin-left:4px}
+.controls{text-align:center;margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.btn{padding:12px 22px;font-size:1em;border:none;border-radius:14px;cursor:pointer;font-weight:bold;transition:all 0.2s}
+.btn:active{transform:scale(0.95)}
+.btn-check{background:linear-gradient(135deg,#48bb78,#38a169);color:white;box-shadow:0 4px 12px rgba(72,187,120,0.3)}
+.btn-next{background:linear-gradient(135deg,#4c51bf,#667eea);color:white;box-shadow:0 4px 12px rgba(76,81,191,0.3)}
+.feedback{text-align:center;margin-top:10px;font-size:1.05em;font-weight:bold;min-height:28px}
+.feedback.success{color:#38a169}
+.feedback.error{color:#e53e3e}
+.coin-float{position:fixed;z-index:999;pointer-events:none;font-size:1.8em}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.complete{text-align:center;padding:30px;background:white;border-radius:18px;box-shadow:0 4px 15px rgba(0,0,0,0.08)}
+.complete h2{color:#4c51bf;font-size:1.4em;margin:12px 0}
+/* Drag ghost */
+.drag-ghost{position:fixed;z-index:9999;pointer-events:none;padding:8px 14px;background:linear-gradient(135deg,#bee3f8,#90cdf4);border:2px solid #3182ce;border-radius:12px;font-weight:bold;font-size:0.95em;color:#2d3748;box-shadow:0 8px 25px rgba(49,130,206,0.5);transform:translate(-50%,-50%) scale(1.15);opacity:0.95}
+/* When blanks are awaiting drop during word selection */
+.sentence-blank.awaiting{animation:blank-pulse 1.2s ease-in-out infinite}
+@keyframes blank-pulse{
+    0%,100%{border-bottom-color:#cbd5e0;background:#f7fafc}
+    50%{border-bottom-color:#90cdf4;background:#ebf8ff}
+}
+</style>
+</head>
+<body>
+<div class="top-bar">
+    <div class="top-bar-inner">
+        <button class="home-btn" onclick="window.location.href='index.html'">🏠</button>
+        <div class="coin-display">🪙 <span id="coinCount">0</span></div>
+        <button class="speak-btn" onclick="speakInstructions()">🔊 הקראה</button>
+    </div>
+</div>
+<div class="container">
+<div class="header">
+    <h1>📝 Complete the Sentence</h1>
+    <div class="level-info" id="levelInfo">Level 1/15</div>
+    <div class="instruction-hint">💡 הקש על מילה, ואז הקש על המקום הריק. הקש על מילה ממוקמת כדי להחזיר אותה</div>
+</div>
+<div class="word-bank">
+    <h3>Word Bank - בנק מילים</h3>
+    <div class="word-bank-items" id="wordBank"></div>
+</div>
+<div class="sentences-area" id="sentencesArea"></div>
+<div class="feedback" id="feedback"></div>
+<div class="controls">
+    <button class="btn btn-check" id="checkBtn" onclick="checkAnswers()">✓ Check</button>
+    <button class="btn btn-next" id="nextBtn" onclick="nextLevel()" style="display:none">Next ➡️</button>
+</div>
+</div>
+<script>
+const levels = [
+    { words:['play','desk','cold','swim','dog','on'], sentences:[
+        {before:'I can',after:'.',answer:'swim',emoji:'🏊'},{before:'I am a',after:'.',answer:'dog',emoji:'🐶'},
+        {before:'The bag is',after:'the desk.',answer:'on',emoji:'🛏️'},{before:'We like to',after:'.',answer:'play',emoji:'⚽'},
+        {before:'The',after:'is big.',answer:'desk',emoji:'🪑'},{before:'He is',after:'.',answer:'cold',emoji:'🥶'}
+    ]},
+    { words:['cat','run','big','red','happy','can'], sentences:[
+        {before:'The',after:'is on the mat.',answer:'cat',emoji:'🐱'},{before:'I can',after:'fast.',answer:'run',emoji:'🏃'},
+        {before:'The dog is',after:'.',answer:'big',emoji:'🐕'},{before:'I have a',after:'ball.',answer:'red',emoji:'🔴'},
+        {before:'She is',after:'today.',answer:'happy',emoji:'😊'},{before:'He',after:'jump high.',answer:'can',emoji:'🦘'}
+    ]},
+    { words:['hat','sit','blue','fish','eat','hot'], sentences:[
+        {before:'I have a',after:'.',answer:'hat',emoji:'🎩'},{before:'Please',after:'down.',answer:'sit',emoji:'🪑'},
+        {before:'The sky is',after:'.',answer:'blue',emoji:'🌤️'},{before:'I like to eat',after:'.',answer:'fish',emoji:'🐟'},
+        {before:'We',after:'lunch at noon.',answer:'eat',emoji:'🍽️'},{before:'The sun is',after:'.',answer:'hot',emoji:'☀️'}
+    ]},
+    { words:['milk','school','bed','mom','book','like'], sentences:[
+        {before:'I drink',after:'in the morning.',answer:'milk',emoji:'🥛'},{before:'I go to',after:'every day.',answer:'school',emoji:'🏫'},
+        {before:'I sleep in my',after:'.',answer:'bed',emoji:'🛏️'},{before:'My',after:'is nice.',answer:'mom',emoji:'👩'},
+        {before:'I read a',after:'.',answer:'book',emoji:'📚'},{before:'I',after:'ice cream.',answer:'like',emoji:'🍦'}
+    ]},
+    { words:['under','green','jump','bird','sad','two'], sentences:[
+        {before:'The ball is',after:'the table.',answer:'under',emoji:'⬇️'},{before:'The grass is',after:'.',answer:'green',emoji:'🌿'},
+        {before:'I can',after:'high.',answer:'jump',emoji:'🤸'},{before:'The',after:'can fly.',answer:'bird',emoji:'🐦'},
+        {before:'He is',after:'today.',answer:'sad',emoji:'😢'},{before:'I have',after:'hands.',answer:'two',emoji:'✌️'}
+    ]},
+    { words:['water','fast','pen','small','father','love'], sentences:[
+        {before:'I drink',after:'when thirsty.',answer:'water',emoji:'💧'},{before:'The car is',after:'.',answer:'fast',emoji:'🚗'},
+        {before:'I write with a',after:'.',answer:'pen',emoji:'🖊️'},{before:'The mouse is',after:'.',answer:'small',emoji:'🐭'},
+        {before:'My',after:'is tall.',answer:'father',emoji:'👨'},{before:'I',after:'my family.',answer:'love',emoji:'❤️'}
+    ]},
+    { words:['cake','long','door','three','fly','open'], sentences:[
+        {before:'I eat',after:'on my birthday.',answer:'cake',emoji:'🎂'},{before:'The snake is',after:'.',answer:'long',emoji:'🐍'},
+        {before:'Close the',after:'please.',answer:'door',emoji:'🚪'},{before:'I have',after:'cats.',answer:'three',emoji:'🐱'},
+        {before:'Birds can',after:'.',answer:'fly',emoji:'🕊️'},{before:'Please',after:'the window.',answer:'open',emoji:'🪟'}
+    ]},
+    { words:['new','sing','ball','old','give','round'], sentences:[
+        {before:'I have a',after:'toy.',answer:'new',emoji:'🎁'},{before:'We like to',after:'songs.',answer:'sing',emoji:'🎵'},
+        {before:'Kick the',after:'.',answer:'ball',emoji:'⚽'},{before:'My grandpa is',after:'.',answer:'old',emoji:'👴'},
+        {before:'Please',after:'me the book.',answer:'give',emoji:'📖'},{before:'The earth is',after:'.',answer:'round',emoji:'🌍'}
+    ]},
+    { words:['rain','shoe','tall','write','nose','come'], sentences:[
+        {before:'I see the',after:'outside.',answer:'rain',emoji:'🌧️'},{before:'Put on your',after:'.',answer:'shoe',emoji:'👟'},
+        {before:'The tree is',after:'.',answer:'tall',emoji:'🌳'},{before:'I can',after:'my name.',answer:'write',emoji:'✍️'},
+        {before:'I smell with my',after:'.',answer:'nose',emoji:'👃'},{before:'Please',after:'here.',answer:'come',emoji:'👋'}
+    ]},
+    { words:['girl','sleep','brown','bus','wash','four'], sentences:[
+        {before:'The',after:'is my sister.',answer:'girl',emoji:'👧'},{before:'I',after:'at night.',answer:'sleep',emoji:'😴'},
+        {before:'The bear is',after:'.',answer:'brown',emoji:'🐻'},{before:'I go by',after:'to school.',answer:'bus',emoji:'🚌'},
+        {before:'I',after:'my hands.',answer:'wash',emoji:'🧼'},{before:'A dog has',after:'legs.',answer:'four',emoji:'🐕'}
+    ]},
+    { words:['look','black','house','walk','baby','five'], sentences:[
+        {before:'Please',after:'at me.',answer:'look',emoji:'👀'},{before:'The cat is',after:'.',answer:'black',emoji:'🐈‍⬛'},
+        {before:'I live in a',after:'.',answer:'house',emoji:'🏠'},{before:'I',after:'to school.',answer:'walk',emoji:'🚶'},
+        {before:'The',after:'is cute.',answer:'baby',emoji:'👶'},{before:'I have',after:'fingers.',answer:'five',emoji:'🖐️'}
+    ]},
+    { words:['white','stop','ear','see','friend','in'], sentences:[
+        {before:'Snow is',after:'.',answer:'white',emoji:'⛄'},{before:'Please',after:'running.',answer:'stop',emoji:'🛑'},
+        {before:'I hear with my',after:'.',answer:'ear',emoji:'👂'},{before:'I can',after:'the moon.',answer:'see',emoji:'🌙'},
+        {before:'She is my',after:'.',answer:'friend',emoji:'🤝'},{before:'The toy is',after:'the box.',answer:'in',emoji:'📦'}
+    ]},
+    { words:['yellow','talk','leg','make','park','sick'], sentences:[
+        {before:'The sun is',after:'.',answer:'yellow',emoji:'🌞'},{before:'I can',after:'on the phone.',answer:'talk',emoji:'📞'},
+        {before:'I hurt my',after:'.',answer:'leg',emoji:'🦵'},{before:'Let\'s',after:'a cake.',answer:'make',emoji:'🎂'},
+        {before:'I play in the',after:'.',answer:'park',emoji:'🏞️'},{before:'She is',after:'today.',answer:'sick',emoji:'🤒'}
+    ]},
+    { words:['smile','egg','clean','name','slow','help'], sentences:[
+        {before:'She has a big',after:'.',answer:'smile',emoji:'😄'},{before:'I eat an',after:'for breakfast.',answer:'egg',emoji:'🥚'},
+        {before:'My room is',after:'.',answer:'clean',emoji:'✨'},{before:'My',after:'is Dan.',answer:'name',emoji:'📛'},
+        {before:'The turtle is',after:'.',answer:'slow',emoji:'🐢'},{before:'Please',after:'me.',answer:'help',emoji:'🙏'}
+    ]},
+    { words:['loud','sky','draw','night','six','find'], sentences:[
+        {before:'The music is',after:'.',answer:'loud',emoji:'🔊'},{before:'The',after:'is blue.',answer:'sky',emoji:'🌤️'},
+        {before:'I like to',after:'pictures.',answer:'draw',emoji:'🎨'},{before:'Stars come out at',after:'.',answer:'night',emoji:'🌙'},
+        {before:'I am',after:'years old.',answer:'six',emoji:'6️⃣'},{before:'I can',after:'my bag.',answer:'find',emoji:'🔍'}
+    ]}
+];
+
+let currentLevel=0, coins=0, selectedWord=null, answers={};
+let touchDragWord=null, dragGhost=null, longPressTimer=null;
+
+function loadCoins(){
+    try{let s=JSON.parse(localStorage.getItem('abcKidsState'));if(s)coins=s.coins||0;}catch(e){}
+    document.getElementById('coinCount').textContent=coins;
+}
+function syncCoinsToMain(amount){
+    try{
+        let s=JSON.parse(localStorage.getItem('abcKidsState'));
+        if(s){s.coins=(s.coins||0)+amount;s.xp=(s.xp||0)+2;s.totalCorrect=(s.totalCorrect||0)+1;s.level=Math.min(Math.floor(s.xp/20)+1,10);localStorage.setItem('abcKidsState',JSON.stringify(s));}
+    }catch(e){}
+}
+
+function renderLevel(){
+    const level=levels[currentLevel];answers={};selectedWord=null;
+    document.getElementById('levelInfo').textContent=`Level ${currentLevel+1}/${levels.length}`;
+    document.getElementById('feedback').innerHTML='';
+    document.getElementById('checkBtn').style.display='inline-block';
+    document.getElementById('nextBtn').style.display='none';
+    const shuffled=[...level.words].sort(()=>Math.random()-0.5);
+    document.getElementById('wordBank').innerHTML=shuffled.map(w=>`<span class="word-chip" id="chip_${w}" draggable="true" data-word="${w}" onclick="selectWord('${w}')">${w}</span>`).join('');
+    let html='';
+    level.sentences.forEach((s,i)=>{
+        html+=`<div class="sentence-row"><span class="sentence-num">${i+1}.</span><span>${s.before}</span><span class="sentence-blank" id="blank_${i}" data-index="${i}" onclick="fillBlank(${i})"></span><span>${s.after}</span><span class="sentence-emoji">${s.emoji}</span></div>`;
+    });
+    document.getElementById('sentencesArea').innerHTML=html;
+    setupDragAndDrop();
+    setupTouchDrag();
+}
+
+function selectWord(word){
+    document.querySelectorAll('.word-chip').forEach(c=>c.classList.remove('selected'));
+    const chip=document.getElementById('chip_'+word);
+    if(chip&&!chip.classList.contains('used')){
+        chip.classList.add('selected');
+        selectedWord=word;
+        // Highlight blanks to show where to tap
+        document.querySelectorAll('.sentence-blank').forEach(b=>{
+            if(!b.classList.contains('correct')) b.classList.add('awaiting');
+        });
+    } else {
+        selectedWord=null;
+        document.querySelectorAll('.sentence-blank').forEach(b=>b.classList.remove('awaiting'));
+    }
+}
+
+function fillBlank(index){
+    // If no word selected and blank has a word, release it back to bank
+    if(!selectedWord){
+        if(answers[index]){
+            const old=answers[index];
+            const oc=document.getElementById('chip_'+old);
+            if(oc) oc.classList.remove('used');
+            answers[index]=null;
+            const blank=document.getElementById('blank_'+index);
+            blank.textContent='';
+            blank.classList.remove('filled','wrong','correct');
+        }
+        return;
+    }
+    if(answers[index]){const old=answers[index];const oc=document.getElementById('chip_'+old);if(oc)oc.classList.remove('used');}
+    answers[index]=selectedWord;
+    const blank=document.getElementById('blank_'+index);blank.textContent=selectedWord;blank.classList.add('filled');blank.classList.remove('wrong','correct','awaiting','highlight-drop');
+    const chip=document.getElementById('chip_'+selectedWord);if(chip){chip.classList.add('used');chip.classList.remove('selected');}
+    selectedWord=null;
+    // Remove awaiting from all blanks
+    document.querySelectorAll('.sentence-blank').forEach(b=>b.classList.remove('awaiting'));
+}
+
+function placeWordInBlank(word, index){
+    if(answers[index]){const old=answers[index];const oc=document.getElementById('chip_'+old);if(oc)oc.classList.remove('used');}
+    answers[index]=word;
+    const blank=document.getElementById('blank_'+index);blank.textContent=word;blank.classList.add('filled');blank.classList.remove('wrong','correct','awaiting','highlight-drop');
+    const chip=document.getElementById('chip_'+word);if(chip){chip.classList.add('used');chip.classList.remove('selected');}
+    selectedWord=null;
+    document.querySelectorAll('.sentence-blank').forEach(b=>b.classList.remove('awaiting'));
+}
+
+// ===== HTML5 DRAG AND DROP =====
+function setupDragAndDrop(){
+    document.querySelectorAll('.word-chip').forEach(chip=>{
+        chip.addEventListener('dragstart', function(e){
+            e.dataTransfer.setData('text/plain', this.dataset.word);
+            e.dataTransfer.effectAllowed='move';
+            this.style.opacity='0.5';
+        });
+        chip.addEventListener('dragend', function(){
+            this.style.opacity='';
+            document.querySelectorAll('.sentence-blank').forEach(b=>b.classList.remove('highlight-drop'));
+        });
+    });
+    document.querySelectorAll('.sentence-blank').forEach(blank=>{
+        blank.addEventListener('dragover', function(e){
+            e.preventDefault();
+            e.dataTransfer.dropEffect='move';
+            this.classList.add('highlight-drop');
+        });
+        blank.addEventListener('dragleave', function(){
+            this.classList.remove('highlight-drop');
+        });
+        blank.addEventListener('drop', function(e){
+            e.preventDefault();
+            this.classList.remove('highlight-drop');
+            const word=e.dataTransfer.getData('text/plain');
+            if(word){
+                const idx=parseInt(this.dataset.index);
+                placeWordInBlank(word, idx);
+            }
+        });
+    });
+}
+
+// ===== TOUCH DRAG (long press) =====
+function setupTouchDrag(){
+    document.querySelectorAll('.word-chip').forEach(chip=>{
+        chip.addEventListener('touchstart', handleTouchStart, {passive:false});
+        chip.addEventListener('touchmove', handleTouchMove, {passive:false});
+        chip.addEventListener('touchend', handleTouchEnd, {passive:false});
+    });
+}
+
+function handleTouchStart(e){
+    const chip=e.currentTarget;
+    if(chip.classList.contains('used'))return;
+    const touch=e.touches[0];
+    // Start long press timer for drag
+    longPressTimer=setTimeout(()=>{
+        e.preventDefault();
+        touchDragWord=chip.dataset.word;
+        chip.style.opacity='0.4';
+        // Create ghost
+        dragGhost=document.createElement('div');
+        dragGhost.className='drag-ghost';
+        dragGhost.textContent=touchDragWord;
+        document.body.appendChild(dragGhost);
+        dragGhost.style.left=touch.clientX+'px';
+        dragGhost.style.top=touch.clientY+'px';
+        // Vibrate if available
+        if(navigator.vibrate) navigator.vibrate(30);
+    }, 300);
+}
+
+function handleTouchMove(e){
+    if(touchDragWord && dragGhost){
+        e.preventDefault();
+        const touch=e.touches[0];
+        dragGhost.style.left=touch.clientX+'px';
+        dragGhost.style.top=touch.clientY+'px';
+        // Highlight blank under finger
+        const el=document.elementFromPoint(touch.clientX, touch.clientY);
+        document.querySelectorAll('.sentence-blank').forEach(b=>b.classList.remove('highlight-drop'));
+        if(el && el.classList.contains('sentence-blank')){
+            el.classList.add('highlight-drop');
+        }
+    } else {
+        // If moved before long press, cancel drag
+        if(longPressTimer){clearTimeout(longPressTimer);longPressTimer=null;}
+    }
+}
+
+function handleTouchEnd(e){
+    if(longPressTimer){clearTimeout(longPressTimer);longPressTimer=null;}
+    if(touchDragWord && dragGhost){
+        const touch=e.changedTouches[0];
+        const el=document.elementFromPoint(touch.clientX, touch.clientY);
+        if(el && el.classList.contains('sentence-blank')){
+            const idx=parseInt(el.dataset.index);
+            placeWordInBlank(touchDragWord, idx);
+        } else {
+            // Return chip opacity
+            const chip=document.getElementById('chip_'+touchDragWord);
+            if(chip) chip.style.opacity='';
+        }
+        dragGhost.remove();
+        dragGhost=null;
+        touchDragWord=null;
+        document.querySelectorAll('.sentence-blank').forEach(b=>b.classList.remove('highlight-drop'));
+        // Reset chip opacity
+        document.querySelectorAll('.word-chip').forEach(c=>{if(!c.classList.contains('used'))c.style.opacity='';});
+    }
+}
+
+function checkAnswers(){
+    const level=levels[currentLevel];let allCorrect=true,correctCount=0;
+    level.sentences.forEach((s,i)=>{
+        const blank=document.getElementById('blank_'+i);
+        if(answers[i]===s.answer){blank.classList.add('correct');blank.classList.remove('wrong');correctCount++;}
+        else{blank.classList.add('wrong');blank.classList.remove('correct');allCorrect=false;}
+    });
+    if(allCorrect){
+        document.getElementById('feedback').innerHTML='<span class="success">🎉 Perfect!</span>';
+        document.getElementById('feedback').className='feedback success';
+        const earned=level.sentences.length*2;coins+=earned;syncCoinsToMain(earned);
+        document.getElementById('coinCount').textContent=coins;showCoinAnimation();
+        speak('Perfect! All sentences are correct!');
+        document.getElementById('checkBtn').style.display='none';document.getElementById('nextBtn').style.display='inline-block';
+    }else{
+        document.getElementById('feedback').innerHTML=`<span class="error">${correctCount}/${level.sentences.length} - try again!</span>`;
+        document.getElementById('feedback').className='feedback error';speak('Almost! Try again!');
+    }
+}
+
+function nextLevel(){
+    currentLevel++;
+    if(currentLevel>=levels.length){
+        document.querySelector('.container').innerHTML=`<div class="complete"><div style="font-size:4em">🏆</div><h2>All levels done!</h2><p>🪙 ${coins} coins!</p><div style="margin-top:20px"><button class="btn btn-next" onclick="currentLevel=0;location.reload()">🔄 Again</button><button class="btn" style="background:#a0aec0;color:white;margin-left:8px" onclick="location.href='index.html'">🏠</button></div></div>`;
+        return;
+    }
+    renderLevel();
+}
+
+function showCoinAnimation(){
+    const counter=document.querySelector('.coin-display');
+    const rect=counter.getBoundingClientRect();
+    const targetX=rect.left+rect.width/2,targetY=rect.top+rect.height/2;
+    for(let i=0;i<5;i++){
+        setTimeout(()=>{
+            const coin=document.createElement('div');coin.className='coin-float';coin.textContent='🪙';document.body.appendChild(coin);
+            const startX=window.innerWidth/2+(Math.random()-0.5)*100,startY=window.innerHeight/2;
+            coin.style.left=startX+'px';coin.style.top=startY+'px';coin.style.opacity='1';coin.style.transform='scale(1.2)';
+            const dur=600,st=performance.now();
+            function anim(now){
+                const p=Math.min((now-st)/dur,1),ease=1-Math.pow(1-p,3);
+                coin.style.left=(startX+(targetX-startX)*ease)+'px';
+                coin.style.top=(startY+(targetY-startY)*ease)+'px';
+                coin.style.transform=`scale(${1.2-ease})`;coin.style.opacity=String(1-p*0.5);
+                if(p<1)requestAnimationFrame(anim);else{counter.style.transform='scale(1.2)';setTimeout(()=>counter.style.transform='',200);coin.remove();}
+            }
+            requestAnimationFrame(anim);
+        },i*120);
+    }
+}
+
+function speak(text){if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=0.9;speechSynthesis.speak(u);}}
+function speakInstructions(){speak('Complete each sentence with the correct word from the word bank!');}
+
+loadCoins();renderLevel();
+setTimeout(()=>speak('Complete the sentences!'),500);
+</script>
+</body>
+</html>

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🎨 Color by Letter - ABC Kids</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',sans-serif; background:linear-gradient(135deg,#FFF0F5,#F0E6FF); min-height:100vh; padding:10px; }
+.coin-counter { position:fixed; top:10px; right:10px; z-index:100; background:linear-gradient(135deg,#f6d365,#fda085); padding:8px 16px; border-radius:30px; font-size:1.2em; font-weight:bold; color:#fff; }
+.container { max-width:450px; margin:0 auto; }
+.header { text-align:center; background:white; border-radius:20px; padding:15px; margin-bottom:12px; box-shadow:0 4px 15px rgba(0,0,0,0.1); }
+.header h1 { font-size:1.4em; color:#9f7aea; }
+.level-info { font-size:0.85em; color:#718096; margin-top:4px; }
+.legend { background:white; border-radius:12px; padding:10px; margin-bottom:12px; box-shadow:0 4px 15px rgba(0,0,0,0.1); }
+.legend h3 { color:#9f7aea; margin-bottom:6px; font-size:0.9em; }
+.legend-items { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
+.legend-item { display:flex; align-items:center; gap:4px; font-size:0.85em; font-weight:bold; }
+.legend-swatch { width:22px; height:22px; border-radius:5px; border:2px solid #ddd; }
+.grid-area { background:white; border-radius:15px; padding:10px; box-shadow:0 4px 15px rgba(0,0,0,0.1); text-align:center; }
+.pixel-grid { display:inline-grid; gap:1px; background:#ddd; border:2px solid #999; border-radius:4px; }
+.pixel { display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:0.9em; color:#555; cursor:pointer; transition:background 0.2s; user-select:none; aspect-ratio:1; min-width:38px; }
+.pixel:hover { opacity:0.8; }
+.pixel.colored { color:transparent; }
+.color-picker { display:flex; gap:8px; justify-content:center; margin-top:12px; flex-wrap:wrap; }
+.color-btn { width:36px; height:36px; border-radius:50%; border:3px solid #ddd; cursor:pointer; transition:all 0.2s; }
+.color-btn.active { border-color:#333; transform:scale(1.2); box-shadow:0 3px 10px rgba(0,0,0,0.3); }
+.controls { text-align:center; margin-top:12px; }
+.btn { padding:10px 20px; font-size:0.95em; border:none; border-radius:12px; cursor:pointer; font-weight:bold; margin:4px; }
+.btn-next { background:linear-gradient(135deg,#48bb78,#38a169); color:white; }
+.btn-clear { background:#fc8181; color:white; }
+.btn-home { background:#a0aec0; color:white; }
+.fly-coin { position:fixed; font-size:30px; z-index:999; pointer-events:none; animation:flyCoin 1s forwards; }
+@keyframes flyCoin { 0%{opacity:1;transform:scale(1)} 100%{opacity:0;transform:scale(0.3) translate(-100px,-200px)} }
+.complete-msg { text-align:center; padding:15px; color:#48bb78; font-weight:bold; font-size:1.2em; animation:pulse 1s infinite; }
+@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+</style>
+</head>
+<body>
+<div class="coin-counter">🪙 <span id="coinCount">0</span></div>
+<div class="container">
+<div class="header">
+    <h1>🎨 Color by Letter</h1>
+    <div class="level-info" id="levelInfo">Level 1/8</div>
+</div>
+<div class="legend"><h3>Color Code:</h3><div class="legend-items" id="legend"></div></div>
+<div class="grid-area">
+    <div class="pixel-grid" id="pixelGrid"></div>
+    <div class="color-picker" id="colorPicker"></div>
+</div>
+<div class="controls">
+    <button class="btn" style="background:#a0aec0;color:white;" onclick="prevLevel()">⬅️ Prev</button>
+    <button class="btn btn-clear" onclick="resetLevel()">🗑️ Clear</button>
+    <button class="btn" style="background:#d69e2e;color:white;" onclick="undoLast()">↩️ Undo</button>
+    <button class="btn btn-next" onclick="nextLevel()">Next ➡️</button>
+    <button class="btn btn-home" onclick="window.location.href='index.html'">🏠</button>
+</div>
+<div id="completeMsg"></div>
+</div>
+<script>
+// Each level is a grid of letters, with a color map
+const levels = [
+{ title:'Heart', cols:9, map:{A:'#e53e3e',B:'#FFB6C1'}, grid:[
+'BBABABABB',
+'BAAAAAAAB',
+'AAAAAAAAA',
+'AAAAAAAAA',
+'BAAAAAAAB',
+'BBAAAAABB',
+'BBBAAABBB',
+'BBBBABBBB'
+]},
+{ title:'Star', cols:9, map:{A:'#FFD700',B:'#87CEEB'}, grid:[
+'BBBBABBBB',
+'BBBAAABBB',
+'BBAAAAABB',
+'AAAAAAAAA',
+'BBAAAAABB',
+'BBBAAABBB',
+'BBAABAABB',
+'BABBBBBAB'
+]},
+{ title:'Fish', cols:10, map:{A:'#4FC3F7',B:'#FF9800',C:'#333333'}, grid:[
+'BBBBAAAABB',
+'BBAAAAAAAB',
+'BAACAAAAAB',
+'AAAAAAAAAB',
+'BAAAAAAAAB',
+'BBAAAAAAAB',
+'BBBBAAAABB'
+]},
+{ title:'House', cols:9, map:{A:'#FF7043',B:'#795548',C:'#FDD835',D:'#87CEEB'}, grid:[
+'DDDDDDDDD',
+'DDDDBDDDD',
+'DDDBBBDDD',
+'DDBBBBBDD',
+'DAAAAAAAD',
+'DAAAAAAAD',
+'DAACCAAAD',
+'DAACCAAAD'
+]},
+{ title:'Tree', cols:9, map:{A:'#38a169',B:'#795548',C:'#87CEEB'}, grid:[
+'CCCAAACCC',
+'CCAAAACCC',
+'CAAAAACCC',
+'CAAAAACCC',
+'CCAAAACCC',
+'CCCBBCCCC',
+'CCCBBCCCC',
+'CCCBBCCCC'
+]},
+{ title:'Butterfly', cols:9, map:{A:'#9C27B0',B:'#FF69B4',C:'#333333'}, grid:[
+'AAACCCBBB',
+'AAAACBBBB',
+'AAACCCBBB',
+'AAACCCBBB',
+'AAAACBBBB',
+'AAACCCBBB'
+]},
+{ title:'Rainbow', cols:9, map:{A:'#e53e3e',B:'#FF9800',C:'#FDD835',D:'#38a169',E:'#3182ce'}, grid:[
+'AAAAAAAAA',
+'BBBBBBBBB',
+'CCCCCCCCC',
+'DDDDDDDDD',
+'EEEEEEEEE'
+]},
+{ title:'Flower', cols:7, map:{A:'#FF69B4',B:'#FFD700',C:'#38a169'}, grid:[
+'CCACACC',
+'CAAAACC',
+'CAABABC',
+'CAAAACC',
+'CCACACC',
+'CCCBCCC',
+'CCCBCCC'
+]}
+];
+
+let currentLevel = 0;
+let selectedColor = null;
+let coins = parseInt(localStorage.getItem('abc_color_coins') || '0');
+let colored = {};
+let undoStack = [];
+let levelStates = {};
+document.getElementById('coinCount').textContent = coins;
+
+function saveLevelState() {
+    levelStates[currentLevel] = {...colored};
+}
+
+function restoreLevelState() {
+    if (levelStates[currentLevel]) {
+        const saved = levelStates[currentLevel];
+        const allPixels = document.querySelectorAll('.pixel[data-letter]');
+        allPixels.forEach(div => {
+            const key = div.dataset.r + '_' + div.dataset.c;
+            if (saved[key]) {
+                const level = levels[currentLevel];
+                div.style.background = level.map[div.dataset.letter];
+                div.classList.add('colored');
+                colored[key] = true;
+            }
+        });
+    }
+}
+
+function undoLast() {
+    if (undoStack.length === 0) return;
+    const div = undoStack.pop();
+    div.style.background = '#fff';
+    div.classList.remove('colored');
+    const key = div.dataset.r + '_' + div.dataset.c;
+    delete colored[key];
+}
+
+function renderLevel() {
+    const level = levels[currentLevel];
+    colored = {};
+    undoStack = [];
+    selectedColor = null;
+    document.getElementById('levelInfo').textContent = `Level ${currentLevel+1}/8 - ${level.title}`;
+    document.getElementById('completeMsg').innerHTML = '';
+    
+    // Legend
+    const legend = document.getElementById('legend');
+    legend.innerHTML = Object.entries(level.map).map(([letter, color]) => 
+        `<div class="legend-item"><div class="legend-swatch" style="background:${color}"></div>${letter}</div>`
+    ).join('');
+    
+    // Color picker
+    const colors = Object.values(level.map);
+    document.getElementById('colorPicker').innerHTML = colors.map(c => 
+        `<div class="color-btn" style="background:${c}" onclick="pickColor('${c}',this)"></div>`
+    ).join('');
+    
+    // Grid
+    const grid = document.getElementById('pixelGrid');
+    const rows = level.grid;
+    const maxCols = Math.max(...rows.map(r => r.length));
+    grid.style.gridTemplateColumns = `repeat(${maxCols}, 1fr)`;
+    grid.innerHTML = '';
+    
+    for (let r = 0; r < rows.length; r++) {
+        for (let c = 0; c < maxCols; c++) {
+            const ch = rows[r][c] || '.';
+            const div = document.createElement('div');
+            div.className = 'pixel';
+            if (ch === '.') {
+                div.style.background = '#f7f7f7';
+                div.style.cursor = 'default';
+            } else {
+                div.style.background = '#fff';
+                div.textContent = ch;
+                div.dataset.letter = ch;
+                div.dataset.r = r;
+                div.dataset.c = c;
+                div.onclick = () => colorPixel(div, ch);
+            }
+            grid.appendChild(div);
+        }
+    }
+    // Restore if coming back
+    restoreLevelState();
+}
+
+function pickColor(color, btn) {
+    selectedColor = color;
+    document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+}
+
+function colorPixel(div, letter) {
+    if (!selectedColor) return;
+    const level = levels[currentLevel];
+    const correctColor = level.map[letter];
+    
+    if (selectedColor === correctColor) {
+        div.style.background = correctColor;
+        div.classList.add('colored');
+        const key = div.dataset.r + '_' + div.dataset.c;
+        if (!colored[key]) {
+            colored[key] = true;
+            undoStack.push(div);
+        }
+        
+        // Check if all colored
+        const allPixels = document.querySelectorAll('.pixel[data-letter]');
+        const allColored = [...allPixels].every(p => p.classList.contains('colored'));
+        if (allColored) {
+            document.getElementById('completeMsg').innerHTML = '<div class="complete-msg">🎉 Beautiful!</div>';
+            speak('Beautiful! Amazing coloring!');
+            for (let i = 0; i < 5; i++) setTimeout(() => addCoin(), i * 150);
+        }
+    }
+}
+
+// Drag to paint (mouse + touch)
+let painting = false;
+document.getElementById('pixelGrid').addEventListener('mousedown', () => { painting = true; });
+document.addEventListener('mouseup', () => { painting = false; });
+document.getElementById('pixelGrid').addEventListener('mouseover', (e) => {
+    if (painting && e.target.classList.contains('pixel') && e.target.dataset.letter) {
+        colorPixel(e.target, e.target.dataset.letter);
+    }
+});
+
+// Touch drag support
+document.getElementById('pixelGrid').addEventListener('touchstart', (e) => { painting = true; });
+document.addEventListener('touchend', () => { painting = false; });
+document.getElementById('pixelGrid').addEventListener('touchmove', (e) => {
+    if (!painting) return;
+    e.preventDefault();
+    const touch = e.touches[0];
+    const el = document.elementFromPoint(touch.clientX, touch.clientY);
+    if (el && el.classList.contains('pixel') && el.dataset.letter && !el.classList.contains('colored')) {
+        colorPixel(el, el.dataset.letter);
+    }
+});
+
+function resetLevel() { renderLevel(); }
+
+function prevLevel() {
+    saveLevelState();
+    if (currentLevel > 0) {
+        currentLevel--;
+        renderLevel();
+    }
+}
+
+function nextLevel() {
+    saveLevelState();
+    currentLevel++;
+    if (currentLevel >= 8) {
+        document.querySelector('.container').innerHTML = '<div style="text-align:center;padding:40px;background:white;border-radius:20px;margin-top:20px;"><h2 style="color:#9f7aea;">🏆 All done!</h2><p style="font-size:1.2em;margin:15px 0;">🪙 '+coins+' coins!</p><button class="btn btn-next" onclick="currentLevel=0;location.reload()">🔄 Again</button> <button class="btn btn-home" onclick="location.href=\'index.html\'">🏠 Home</button></div>';
+        return;
+    }
+    renderLevel();
+}
+
+function addCoin() {
+    coins++;
+    localStorage.setItem('abc_color_coins', coins);
+    document.getElementById('coinCount').textContent = coins;
+    // Sync coins to main game state
+    syncCoinsToMain(1);
+    const gridEl = document.getElementById('pixelGrid');
+    const rect = gridEl.getBoundingClientRect();
+    const c = document.createElement('div'); c.className='fly-coin'; c.textContent='🪙';
+    c.style.top=(rect.top+rect.height/2)+'px'; c.style.left=(rect.left+rect.width/2)+'px';
+    document.body.appendChild(c); setTimeout(()=>c.remove(),1000);
+}
+
+function syncCoinsToMain(amount) {
+    try {
+        let mainState = JSON.parse(localStorage.getItem('abcKidsState'));
+        if (mainState) {
+            mainState.coins = (mainState.coins || 0) + amount;
+            localStorage.setItem('abcKidsState', JSON.stringify(mainState));
+        }
+    } catch(e) {}
+}
+
+function speak(t) { if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=0.9;speechSynthesis.speak(u);} }
+
+renderLevel();
+setTimeout(() => speak('Color by letter! Pick a color and tap!'), 500);
+</script>
+</body>
+</html>

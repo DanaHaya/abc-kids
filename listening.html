@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🔊 Listening Game - ABC Kids</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',sans-serif;background:linear-gradient(135deg,#FFF8E1,#E8F4FD);min-height:100vh;padding:12px;-webkit-tap-highlight-color:transparent}
+.top-bar{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 16px;background:rgba(255,255,255,0.95);backdrop-filter:blur(8px);box-shadow:0 2px 10px rgba(0,0,0,0.08)}
+.home-btn{background:none;border:none;font-size:1.5em;cursor:pointer;padding:6px;border-radius:10px}
+.home-btn:active{background:#f0f0f0}
+.coin-display{background:linear-gradient(135deg,#FFF8E1,#FFFDE7);padding:6px 14px;border-radius:20px;border:2px solid #FFE082;font-weight:bold;font-size:0.95em;color:#B8860B}
+.speak-btn{background:linear-gradient(135deg,#d69e2e,#ecc94b);color:white;border:none;border-radius:10px;padding:6px 12px;font-size:0.9em;cursor:pointer;font-weight:bold}
+.speak-btn:active{transform:scale(0.95)}
+.container{max-width:480px;margin:60px auto 0;padding-top:10px}
+.header{text-align:center;background:white;border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 4px 15px rgba(0,0,0,0.08)}
+.header h1{font-size:1.3em;color:#d69e2e}
+.level-info{font-size:0.85em;color:#718096;margin-top:4px}
+.game-area{background:white;border-radius:14px;padding:14px;box-shadow:0 4px 15px rgba(0,0,0,0.08)}
+.question-row{margin-bottom:14px;padding:12px;background:#fffde7;border-radius:12px;border:2px solid #fff9c4}
+.question-header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.question-num{font-weight:bold;font-size:1.1em;color:#d69e2e;min-width:28px}
+.play-btn{background:linear-gradient(135deg,#d69e2e,#ecc94b);color:white;border:none;border-radius:50%;width:42px;height:42px;font-size:1.3em;cursor:pointer;transition:all 0.2s;box-shadow:0 3px 10px rgba(214,158,46,0.3);display:flex;align-items:center;justify-content:center}
+.play-btn:active{transform:scale(0.9)}
+.play-btn.playing{animation:pulse 0.8s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.option-btn{padding:12px 6px;background:white;border:2px solid #e2e8f0;border-radius:12px;font-size:1em;font-weight:bold;color:#2d3748;cursor:pointer;transition:all 0.2s;text-align:center}
+.option-btn:active{transform:scale(0.95)}
+.option-btn.selected{border-color:#d69e2e;background:#fff9c4;box-shadow:0 2px 8px rgba(214,158,46,0.2)}
+.option-btn.correct{border-color:#48bb78;background:#c6f6d5;color:#22543d}
+.option-btn.wrong{border-color:#fc8181;background:#fed7d7;color:#c53030}
+.controls{text-align:center;margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.btn{padding:12px 22px;font-size:1em;border:none;border-radius:14px;cursor:pointer;font-weight:bold;transition:all 0.2s}
+.btn:active{transform:scale(0.95)}
+.btn-check{background:linear-gradient(135deg,#48bb78,#38a169);color:white;box-shadow:0 4px 12px rgba(72,187,120,0.3)}
+.btn-next{background:linear-gradient(135deg,#d69e2e,#ecc94b);color:white;box-shadow:0 4px 12px rgba(214,158,46,0.3)}
+.feedback{text-align:center;margin-top:10px;font-size:1.05em;font-weight:bold;min-height:28px}
+.feedback.success{color:#38a169}
+.feedback.error{color:#e53e3e}
+.coin-float{position:fixed;z-index:999;pointer-events:none;font-size:1.8em}
+.complete{text-align:center;padding:30px;background:white;border-radius:18px;box-shadow:0 4px 15px rgba(0,0,0,0.08)}
+.complete h2{color:#d69e2e;font-size:1.4em;margin:12px 0}
+</style>
+</head>
+<body>
+<div class="top-bar">
+    <button class="speak-btn" onclick="speakInstructions()">🔊 הקראה</button>
+    <button class="home-btn" onclick="window.location.href='index.html'">🏠</button>
+    <div class="coin-display">🪙 <span id="coinCount">0</span></div>
+</div>
+<div class="container">
+<div class="header">
+    <h1>🔊 Listen & Choose</h1>
+    <div class="level-info" id="levelInfo">Level 1/15</div>
+</div>
+<div class="game-area" id="gameArea"></div>
+<div class="feedback" id="feedback"></div>
+<div class="controls">
+    <button class="btn btn-check" id="checkBtn" onclick="checkAnswers()">✓ Check</button>
+    <button class="btn btn-next" id="nextBtn" onclick="nextLevel()" style="display:none">Next ➡️</button>
+</div>
+</div>
+<script>
+const levels = [
+    {questions:[{word:'car',options:['car','cat','cup','cut']},{word:'bat',options:['bat','pen','pet','Pat']},{word:'box',options:['set','sit','box','six']},{word:'bug',options:['bag','big','pink','bug']},{word:'dad',options:['bad','dot','dig','dad']}]},
+    {questions:[{word:'pen',options:['pen','pan','pin','pun']},{word:'hat',options:['hot','hit','hat','hut']},{word:'dog',options:['dig','dog','dug','dot']},{word:'sun',options:['sin','son','sun','sat']},{word:'bed',options:['bad','bid','bud','bed']}]},
+    {questions:[{word:'fish',options:['fish','dish','wish','fist']},{word:'ball',options:['bell','bull','ball','bill']},{word:'tree',options:['free','three','tree','true']},{word:'cake',options:['lake','make','cake','take']},{word:'milk',options:['silk','milk','melt','mill']}]},
+    {questions:[{word:'jump',options:['jump','dump','bump','pump']},{word:'hand',options:['band','sand','land','hand']},{word:'ring',options:['king','sing','ring','wing']},{word:'frog',options:['frog','from','drop','fog']},{word:'duck',options:['luck','duck','tuck','muck']}]},
+    {questions:[{word:'happy',options:['happy','hippy','hobby','honey']},{word:'green',options:['grain','green','greed','great']},{word:'water',options:['winter','waiter','water','weather']},{word:'table',options:['cable','table','fable','stable']},{word:'seven',options:['seven','eleven','heaven','second']}]},
+    {questions:[{word:'mother',options:['brother','mother','other','bother']},{word:'rabbit',options:['habit','rabbit','cabinet','tablet']},{word:'orange',options:['orange','arrange','strange','change']},{word:'purple',options:['people','purple','puzzle','puddle']},{word:'pencil',options:['pencil','stencil','cancel','council']}]},
+    {questions:[{word:'elephant',options:['elephant','elegant','element','elevator']},{word:'butterfly',options:['battery','butterfly','beautiful','buffalo']},{word:'umbrella',options:['umbrella','vanilla','gorilla','formula']},{word:'computer',options:['commuter','computer','cucumber','customer']},{word:'chocolate',options:['celebrate','chocolate','candidate','delicate']}]},
+    {questions:[{word:'Monday',options:['Monday','Sunday','money','monkey']},{word:'teacher',options:['feather','teacher','weather','creature']},{word:'kitchen',options:['chicken','kitten','kitchen','children']},{word:'morning',options:['morning','warning','nothing','running']},{word:'birthday',options:['Thursday','birthday','thirty','firstday']}]},
+    {questions:[{word:'red',options:['red','bed','led','fed']},{word:'man',options:['men','man','pan','map']},{word:'leg',options:['log','lag','leg','let']},{word:'cup',options:['cap','cop','cup','cub']},{word:'ten',options:['tin','ten','tan','hen']}]},
+    {questions:[{word:'nose',options:['nose','note','rose','hose']},{word:'bike',options:['bite','bike','bake','hike']},{word:'rain',options:['run','rain','pain','train']},{word:'boat',options:['boat','goat','coat','boot']},{word:'fire',options:['five','fine','fire','tire']}]},
+    {questions:[{word:'chair',options:['share','chair','hair','cheer']},{word:'flower',options:['floor','power','flower','tower']},{word:'window',options:['winter','window','winner','wonder']},{word:'garden',options:['golden','garden','pardon','burden']},{word:'dinner',options:['winner','dinner','inner','thinner']}]},
+    {questions:[{word:'banana',options:['balloon','banana','bandana','bonanza']},{word:'chicken',options:['kitchen','children','chicken','thicken']},{word:'football',options:['footstep','football','footprint','footwear']},{word:'rainbow',options:['railway','rainbow','raincoat','rainfall']},{word:'sandwich',options:['sandwich','standby','grandchild','handcraft']}]},
+    {questions:[{word:'swim',options:['slim','swim','skin','skip']},{word:'stop',options:['step','shop','stop','snap']},{word:'glad',options:['glad','grab','grad','glass']},{word:'trip',options:['drip','grip','trip','trap']},{word:'nest',options:['next','nest','best','rest']}]},
+    {questions:[{word:'phone',options:['phone','bone','cone','stone']},{word:'shoes',options:['choose','shoes','sheds','shows']},{word:'teeth',options:['teach','teeth','truth','tenth']},{word:'cloud',options:['crowd','cloud','clown','cloth']},{word:'smile',options:['small','smell','smile','style']}]},
+    {questions:[{word:'picture',options:['pitcher','picture','pasture','fixture']},{word:'brother',options:['brother','bother','feather','weather']},{word:'blanket',options:['bracket','blanket','basket','biscuit']},{word:'monster',options:['minister','monster','master','hamster']},{word:'dolphin',options:['dolphin','muffin','pumpkin','captain']}]}
+];
+
+let currentLevel=0,coins=0,answers={};
+
+function loadCoins(){
+    try{let s=JSON.parse(localStorage.getItem('abcKidsState'));if(s)coins=s.coins||0;}catch(e){}
+    document.getElementById('coinCount').textContent=coins;
+}
+function syncCoinsToMain(amount){
+    try{
+        let s=JSON.parse(localStorage.getItem('abcKidsState'));
+        if(s){s.coins=(s.coins||0)+amount;s.xp=(s.xp||0)+2;s.totalCorrect=(s.totalCorrect||0)+1;s.level=Math.min(Math.floor(s.xp/20)+1,10);localStorage.setItem('abcKidsState',JSON.stringify(s));}
+    }catch(e){}
+}
+
+function renderLevel(){
+    const level=levels[currentLevel];answers={};
+    document.getElementById('levelInfo').textContent=`Level ${currentLevel+1}/${levels.length}`;
+    document.getElementById('feedback').innerHTML='';
+    document.getElementById('checkBtn').style.display='inline-block';
+    document.getElementById('nextBtn').style.display='none';
+    let html='';
+    level.questions.forEach((q,qi)=>{
+        html+=`<div class="question-row"><div class="question-header"><span class="question-num">${qi+1}.</span><button class="play-btn" id="playBtn_${qi}" onclick="playWord(${qi})">🔊</button></div><div class="options">`;
+        q.options.forEach((opt,oi)=>{html+=`<div class="option-btn" id="opt_${qi}_${oi}" onclick="selectOption(${qi},${oi},'${opt}')">${opt}</div>`;});
+        html+='</div></div>';
+    });
+    document.getElementById('gameArea').innerHTML=html;
+}
+
+function playWord(qi){
+    const word=levels[currentLevel].questions[qi].word;speak(word);
+    const btn=document.getElementById('playBtn_'+qi);btn.classList.add('playing');setTimeout(()=>btn.classList.remove('playing'),800);
+}
+
+function selectOption(qi,oi,word){
+    levels[currentLevel].questions[qi].options.forEach((_,idx)=>{document.getElementById(`opt_${qi}_${idx}`).classList.remove('selected');});
+    document.getElementById(`opt_${qi}_${oi}`).classList.add('selected');answers[qi]=word;
+}
+
+function checkAnswers(){
+    const level=levels[currentLevel];let allCorrect=true,correctCount=0;
+    level.questions.forEach((q,qi)=>{
+        q.options.forEach((opt,oi)=>{
+            const el=document.getElementById(`opt_${qi}_${oi}`);el.classList.remove('correct','wrong','selected');
+            if(opt===q.word)el.classList.add('correct');
+            if(answers[qi]===opt&&opt!==q.word)el.classList.add('wrong');
+        });
+        if(answers[qi]===q.word)correctCount++;else allCorrect=false;
+    });
+    if(allCorrect){
+        document.getElementById('feedback').innerHTML='<span class="success">🎉 Perfect!</span>';
+        document.getElementById('feedback').className='feedback success';
+        const earned=level.questions.length*2;coins+=earned;syncCoinsToMain(earned);
+        document.getElementById('coinCount').textContent=coins;showCoinAnimation();
+        speak('Perfect! Excellent listening!');
+        document.getElementById('checkBtn').style.display='none';document.getElementById('nextBtn').style.display='inline-block';
+    }else{
+        document.getElementById('feedback').innerHTML=`<span class="error">${correctCount}/${level.questions.length} - listen again!</span>`;
+        document.getElementById('feedback').className='feedback error';speak('Try again!');
+    }
+}
+
+function nextLevel(){
+    currentLevel++;
+    if(currentLevel>=levels.length){
+        document.querySelector('.container').innerHTML=`<div class="complete"><div style="font-size:4em">🏆</div><h2>Amazing Listener!</h2><p>🪙 ${coins} coins!</p><div style="margin-top:20px"><button class="btn btn-next" onclick="currentLevel=0;location.reload()">🔄 Again</button><button class="btn" style="background:#a0aec0;color:white;margin-left:8px" onclick="location.href='index.html'">🏠</button></div></div>`;
+        return;
+    }
+    renderLevel();
+}
+
+function showCoinAnimation(){
+    const counter=document.querySelector('.coin-display');const rect=counter.getBoundingClientRect();
+    const targetX=rect.left+rect.width/2,targetY=rect.top+rect.height/2;
+    for(let i=0;i<5;i++){
+        setTimeout(()=>{
+            const coin=document.createElement('div');coin.className='coin-float';coin.textContent='🪙';document.body.appendChild(coin);
+            const startX=window.innerWidth/2+(Math.random()-0.5)*100,startY=window.innerHeight/2;
+            coin.style.left=startX+'px';coin.style.top=startY+'px';coin.style.opacity='1';coin.style.transform='scale(1.2)';
+            const dur=600,st=performance.now();
+            function anim(now){
+                const p=Math.min((now-st)/dur,1),ease=1-Math.pow(1-p,3);
+                coin.style.left=(startX+(targetX-startX)*ease)+'px';coin.style.top=(startY+(targetY-startY)*ease)+'px';
+                coin.style.transform=`scale(${1.2-ease})`;coin.style.opacity=String(1-p*0.5);
+                if(p<1)requestAnimationFrame(anim);else{counter.style.transform='scale(1.2)';setTimeout(()=>counter.style.transform='',200);coin.remove();}
+            }
+            requestAnimationFrame(anim);
+        },i*120);
+    }
+}
+
+function speak(text){if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=0.85;speechSynthesis.speak(u);}}
+function speakInstructions(){speak('Listen to each word and choose the correct one!');}
+
+loadCoins();renderLevel();
+setTimeout(()=>speak('Listen and choose the right word!'),500);
+</script>
+</body>
+</html>

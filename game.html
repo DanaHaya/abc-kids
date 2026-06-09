@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🐟 Fish Eat & Grow - ABC Kids</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%;position:fixed;top:0;left:0;cursor:none}
+.hud{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-content:space-between;align-items:flex-start;padding:12px 16px;pointer-events:none}
+.hud>*{pointer-events:all}
+.hud-left{display:flex;flex-direction:column;gap:6px}
+.hud-right{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.pill{background:rgba(0,0,0,0.55);backdrop-filter:blur(6px);border-radius:20px;padding:5px 12px;color:#fff;font-size:0.85em;font-weight:bold;font-family:'Segoe UI',sans-serif;display:flex;align-items:center;gap:5px;border:1px solid rgba(255,255,255,0.1)}
+.size-bar-wrap{width:140px;height:10px;background:rgba(0,0,0,0.4);border-radius:5px;overflow:hidden;border:1px solid rgba(255,255,255,0.15)}
+.size-bar{height:100%;background:linear-gradient(90deg,#4fc3f7,#00e676);border-radius:5px;transition:width 0.3s}
+.home-btn{background:rgba(0,0,0,0.55);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.15);border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;font-size:1.2em;cursor:pointer;color:#fff;text-decoration:none}
+.home-btn:active{transform:scale(0.9)}
+.start-screen{position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;background:linear-gradient(180deg,#001220 0%,#002a4a 50%,#001830 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:'Segoe UI',sans-serif;text-align:center;padding:20px}
+.start-screen h1{font-size:2.5em;margin-bottom:5px;background:linear-gradient(135deg,#4fc3f7,#00e5ff,#76ff03);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.start-screen .sub{color:rgba(255,255,255,0.7);margin-bottom:30px;font-size:1em}
+.start-screen .fish-preview{width:100px;height:100px;border-radius:50%;object-fit:cover;margin-bottom:20px;border:3px solid rgba(79,195,247,0.5);box-shadow:0 0 30px rgba(79,195,247,0.3);animation:bob 2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.play-btn{background:linear-gradient(135deg,#4fc3f7,#00bcd4);color:#fff;border:none;border-radius:30px;padding:16px 50px;font-size:1.3em;font-weight:bold;cursor:pointer;box-shadow:0 8px 30px rgba(0,188,212,0.4);transition:all 0.2s;font-family:'Segoe UI',sans-serif}
+.play-btn:hover{transform:scale(1.05)}
+.play-btn:active{transform:scale(0.95)}
+.start-screen .tip{color:rgba(255,255,255,0.5);font-size:0.8em;margin-top:20px}
+.start-screen .score-display{color:#FFD700;font-size:1.1em;margin-top:10px}
+.game-over{position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;background:rgba(0,5,15,0.92);backdrop-filter:blur(8px);display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:'Segoe UI',sans-serif;text-align:center;padding:20px}
+.game-over.show{display:flex}
+.game-over h2{font-size:2em;color:#ff6b6b;margin-bottom:10px}
+.game-over .stats{font-size:1.1em;margin:10px 0;opacity:0.8}
+.game-over .retry-btn{background:linear-gradient(135deg,#4fc3f7,#00bcd4);color:#fff;border:none;border-radius:25px;padding:14px 40px;font-size:1.1em;font-weight:bold;cursor:pointer;margin-top:20px;box-shadow:0 6px 20px rgba(0,188,212,0.3)}
+.game-over .retry-btn:active{transform:scale(0.95)}
+</style>
+</head>
+<body>
+
+<div class="start-screen" id="startScreen">
+    <img class="fish-preview" id="fishPreview" src="https://danahaya.github.io/abc-kids/images/char-fish.png" alt="Fish">
+    <h1>Fish Eat & Grow</h1>
+    <div class="sub">אכול דגים קטנים, התחמק מהגדולים!</div>
+    <div class="score-display" id="bestScore"></div>
+    <button class="play-btn" onclick="startGame()">▶ PLAY</button>
+    <div class="tip">Swipe / Mouse to move • Eat smaller fish 🐟</div>
+</div>
+
+<div class="game-over" id="gameOver">
+    <h2>💀 Game Over!</h2>
+    <div class="stats" id="goStats"></div>
+    <button class="retry-btn" onclick="restartGame()">🔄 Play Again</button>
+    <button class="retry-btn" style="background:rgba(255,255,255,0.1);margin-top:10px;border:1px solid rgba(255,255,255,0.3)" onclick="goHome()">🏠 Home</button>
+</div>
+
+<canvas id="c"></canvas>
+
+<div class="hud" id="hud" style="display:none">
+    <div class="hud-left">
+        <div class="pill">🐟 Size: <span id="hudSize">1</span></div>
+        <div class="pill" style="flex-direction:column;align-items:flex-start;gap:3px">
+            <span style="font-size:0.75em;opacity:0.7">Growth</span>
+            <div class="size-bar-wrap"><div class="size-bar" id="sizeBar" style="width:0%"></div></div>
+        </div>
+        <div class="pill">🪙 <span id="hudCoins">0</span></div>
+    </div>
+    <div class="hud-right">
+        <a class="home-btn" onclick="goHome()">🏠</a>
+        <div class="pill">⭐ <span id="hudScore">0</span></div>
+    </div>
+</div>
+
+<script>
+// =============================================
+// FISH EAT & GROW - Like Feed and Grow Fish
+// Beautiful underwater graphics, smooth gameplay
+// =============================================
+
+const FISH_URL = 'https://danahaya.github.io/abc-kids/images/char-fish.png';
+
+let canvas, ctx, W, H;
+let gameRunning = false;
+let frameCount = 0;
+
+// Player
+let player = {
+    x: 0, y: 0, vx: 0, vy: 0,
+    size: 30, targetSize: 30, growthXP: 0, growthNeeded: 5,
+    level: 1, score: 0, coins: 0, angle: 0, flipX: false,
+    speed: 4, img: null, alive: true
+};
+
+// World
+const WORLD = 3000;
+let camera = {x:0, y:0, scale:1};
+let fishes = [];
+let foodParticles = [];
+let bubbles = [];
+let effects = [];
+let decorations = [];
+
+// Input
+let mouseX = 0, mouseY = 0;
+let touching = false;
+
+// Best score
+let bestScore = parseInt(localStorage.getItem('fishGameBest') || '0');
+
+// ============ INIT ============
+function init() {
+    canvas = document.getElementById('c');
+    ctx = canvas.getContext('2d');
+    resize();
+    window.addEventListener('resize', resize);
+    
+    // Load fish image
+    player.img = new Image();
+    player.img.crossOrigin = 'anonymous';
+    player.img.src = FISH_URL;
+    
+    // Input
+    canvas.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+    canvas.addEventListener('touchstart', e => { touching = true; const t = e.touches[0]; mouseX = t.clientX; mouseY = t.clientY; e.preventDefault(); }, {passive:false});
+    canvas.addEventListener('touchmove', e => { const t = e.touches[0]; mouseX = t.clientX; mouseY = t.clientY; e.preventDefault(); }, {passive:false});
+    canvas.addEventListener('touchend', () => { touching = false; });
+    canvas.addEventListener('mousemove', () => { touching = true; });
+    
+    // Show best score
+    if(bestScore > 0) document.getElementById('bestScore').textContent = '🏆 Best: ' + bestScore;
+    
+    // Start render loop (for start screen background)
+    generateWorldDecorations();
+    renderLoop();
+}
+
+function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+}
+
+// ============ GAME START ============
+function startGame() {
+    document.getElementById('startScreen').style.display = 'none';
+    document.getElementById('hud').style.display = 'flex';
+    document.getElementById('gameOver').classList.remove('show');
+    
+    player.x = WORLD/2;
+    player.y = WORLD/2;
+    player.vx = 0; player.vy = 0;
+    player.size = 30; player.targetSize = 30;
+    player.growthXP = 0; player.growthNeeded = 5;
+    player.level = 1; player.score = 0; player.coins = 0;
+    player.alive = true; player.speed = 4;
+    
+    fishes = [];
+    foodParticles = [];
+    effects = [];
+    
+    // Spawn initial fish
+    for(let i = 0; i < 40; i++) spawnFish();
+    // Spawn food
+    for(let i = 0; i < 60; i++) spawnFood();
+    
+    gameRunning = true;
+}
+
+function restartGame() { startGame(); }
+function goHome() { window.location.href = 'index.html'; }
+
+// ============ SPAWNING ============
+const FISH_COLORS = ['#FF6B6B','#4ECDC4','#45B7D1','#96CEB4','#FFEAA7','#DDA0DD','#98D8C8','#F7DC6F','#BB8FCE','#85C1E9','#F1948A','#82E0AA','#F8C471','#AED6F1','#D2B4DE'];
+const FISH_SHAPES = ['round','long','flat','tiny'];
+
+function spawnFish() {
+    const sizeRange = player.size;
+    // Mix of smaller and bigger fish
+    let size;
+    const r = Math.random();
+    if(r < 0.5) size = 10 + Math.random() * (sizeRange * 0.8); // smaller
+    else if(r < 0.8) size = sizeRange * 0.8 + Math.random() * sizeRange * 0.5; // similar
+    else size = sizeRange * 1.2 + Math.random() * sizeRange * 0.8; // bigger
+    
+    size = Math.max(8, Math.min(size, 120));
+    
+    // Spawn away from player
+    let x, y;
+    do {
+        x = Math.random() * WORLD;
+        y = Math.random() * WORLD;
+    } while(Math.hypot(x-player.x, y-player.y) < 300);
+    
+    const color = FISH_COLORS[Math.floor(Math.random() * FISH_COLORS.length)];
+    const speed = 1 + Math.random() * 2.5;
+    const angle = Math.random() * Math.PI * 2;
+    
+    fishes.push({
+        x, y, size, color, speed,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        angle, flipX: false,
+        turnTimer: 50 + Math.random() * 100,
+        shape: FISH_SHAPES[Math.floor(Math.random() * FISH_SHAPES.length)],
+        tailPhase: Math.random() * Math.PI * 2,
+        alive: true, eyeSize: 3 + size * 0.06,
+        hasStripes: Math.random() > 0.6,
+        stripeColor: FISH_COLORS[Math.floor(Math.random() * FISH_COLORS.length)]
+    });
+}
+
+function spawnFood() {
+    foodParticles.push({
+        x: Math.random() * WORLD,
+        y: Math.random() * WORLD,
+        size: 3 + Math.random() * 4,
+        color: ['#76ff03','#ffeb3b','#ff9800','#e91e63','#00e5ff'][Math.floor(Math.random()*5)],
+        bobPhase: Math.random() * Math.PI * 2
+    });
+}
+
+// ============ UPDATE ============
+function update() {
+    if(!gameRunning || !player.alive) return;
+    frameCount++;
+    
+    // Player movement - follow mouse/touch
+    const worldMouseX = mouseX + camera.x;
+    const worldMouseY = mouseY + camera.y;
+    const dx = worldMouseX - player.x;
+    const dy = worldMouseY - player.y;
+    const dist = Math.hypot(dx, dy);
+    
+    if(dist > 5) {
+        const speed = Math.min(player.speed, dist * 0.05);
+        player.vx += (dx/dist * speed - player.vx) * 0.08;
+        player.vy += (dy/dist * speed - player.vy) * 0.08;
+    }
+    
+    player.x += player.vx;
+    player.y += player.vy;
+    player.vx *= 0.96;
+    player.vy *= 0.96;
+    
+    // Bounds
+    player.x = Math.max(player.size, Math.min(WORLD - player.size, player.x));
+    player.y = Math.max(player.size, Math.min(WORLD - player.size, player.y));
+    
+    // Flip
+    if(player.vx < -0.2) player.flipX = true;
+    else if(player.vx > 0.2) player.flipX = false;
+    
+    // Smooth size growth
+    player.size += (player.targetSize - player.size) * 0.05;
+    
+    // Update AI fish
+    fishes.forEach(f => {
+        if(!f.alive) return;
+        f.turnTimer--;
+        if(f.turnTimer <= 0) {
+            f.turnTimer = 60 + Math.random() * 120;
+            const newAngle = f.angle + (Math.random()-0.5) * 1.5;
+            f.vx = Math.cos(newAngle) * f.speed;
+            f.vy = Math.sin(newAngle) * f.speed;
+            f.angle = newAngle;
+        }
+        
+        // Flee from player if smaller and close
+        if(f.size < player.size * 0.8) {
+            const d = Math.hypot(player.x - f.x, player.y - f.y);
+            if(d < player.size * 4) {
+                const flee = Math.atan2(f.y - player.y, f.x - player.x);
+                f.vx += Math.cos(flee) * 0.3;
+                f.vy += Math.sin(flee) * 0.3;
+            }
+        }
+        // Chase player if bigger
+        else if(f.size > player.size * 1.3) {
+            const d = Math.hypot(player.x - f.x, player.y - f.y);
+            if(d < f.size * 6) {
+                const chase = Math.atan2(player.y - f.y, player.x - f.x);
+                f.vx += Math.cos(chase) * 0.15;
+                f.vy += Math.sin(chase) * 0.15;
+            }
+        }
+        
+        // Speed limit
+        const spd = Math.hypot(f.vx, f.vy);
+        if(spd > f.speed * 1.5) { f.vx = f.vx/spd * f.speed * 1.5; f.vy = f.vy/spd * f.speed * 1.5; }
+        
+        f.x += f.vx;
+        f.y += f.vy;
+        
+        // Bounds
+        if(f.x < 20 || f.x > WORLD-20) f.vx *= -1;
+        if(f.y < 20 || f.y > WORLD-20) f.vy *= -1;
+        f.x = Math.max(20, Math.min(WORLD-20, f.x));
+        f.y = Math.max(20, Math.min(WORLD-20, f.y));
+        
+        if(f.vx < 0) f.flipX = true;
+        else if(f.vx > 0) f.flipX = false;
+        
+        f.tailPhase += 0.15;
+    });
+    
+    // Collision: player eats smaller fish
+    fishes.forEach(f => {
+        if(!f.alive) return;
+        const d = Math.hypot(player.x - f.x, player.y - f.y);
+        if(d < (player.size + f.size) * 0.4) {
+            if(f.size < player.size * 0.85) {
+                // EAT!
+                f.alive = false;
+                player.growthXP++;
+                player.score += Math.floor(f.size);
+                player.coins += Math.floor(f.size / 5) + 1;
+                
+                // Grow
+                if(player.growthXP >= player.growthNeeded) {
+                    player.growthXP = 0;
+                    player.level++;
+                    player.targetSize += 5;
+                    player.growthNeeded = Math.floor(player.growthNeeded * 1.3) + 2;
+                    player.speed = Math.min(6, 4 + player.level * 0.15);
+                    // Effect
+                    for(let i=0;i<12;i++) effects.push({type:'ring',x:player.x,y:player.y,r:0,maxR:player.size*2,life:30,maxLife:30});
+                }
+                
+                // Eat particles
+                for(let i=0;i<6;i++) {
+                    effects.push({type:'pop',x:f.x+(Math.random()-0.5)*20,y:f.y+(Math.random()-0.5)*20,size:3+Math.random()*4,life:20,maxLife:20,color:f.color,vx:(Math.random()-0.5)*3,vy:(Math.random()-0.5)*3});
+                }
+                
+                // Respawn
+                setTimeout(spawnFish, 1000 + Math.random() * 2000);
+            }
+            else if(f.size > player.size * 1.2) {
+                // EATEN! Game over
+                player.alive = false;
+                gameOver();
+            }
+        }
+    });
+    
+    // Eat food particles
+    foodParticles.forEach((fp, i) => {
+        const d = Math.hypot(player.x - fp.x, player.y - fp.y);
+        if(d < player.size * 0.7) {
+            foodParticles.splice(i, 1);
+            player.score += 1;
+            effects.push({type:'pop',x:fp.x,y:fp.y,size:fp.size,life:15,maxLife:15,color:fp.color,vx:0,vy:-1});
+            // Respawn food
+            setTimeout(spawnFood, 2000);
+        }
+    });
+    
+    // Update effects
+    effects.forEach(e => e.life--);
+    effects = effects.filter(e => e.life > 0);
+    
+    // Keep fish count up
+    if(fishes.filter(f=>f.alive).length < 30) spawnFish();
+    
+    // Update camera
+    camera.x = player.x - W/2;
+    camera.y = player.y - H/2;
+    
+    // Update HUD
+    document.getElementById('hudSize').textContent = player.level;
+    document.getElementById('hudScore').textContent = player.score;
+    document.getElementById('hudCoins').textContent = player.coins;
+    const pct = Math.min(player.growthXP / player.growthNeeded * 100, 100);
+    document.getElementById('sizeBar').style.width = pct + '%';
+}
+
+function gameOver() {
+    gameRunning = false;
+    if(player.score > bestScore) {
+        bestScore = player.score;
+        localStorage.setItem('fishGameBest', bestScore);
+    }
+    // Sync coins to main game
+    try {
+        let s = JSON.parse(localStorage.getItem('abcKidsState'));
+        if(s) { s.coins = (s.coins||0) + player.coins; localStorage.setItem('abcKidsState', JSON.stringify(s)); }
+    } catch(e){}
+    
+    document.getElementById('goStats').innerHTML = `Score: ${player.score} ⭐<br>Level: ${player.level} 🐟<br>Coins earned: ${player.coins} 🪙<br>Best: ${bestScore} 🏆`;
+    document.getElementById('gameOver').classList.add('show');
+}
+
+// ============ RENDER ============
+function renderLoop() {
+    update();
+    render();
+    requestAnimationFrame(renderLoop);
+}
+
+function render() {
+    ctx.clearRect(0, 0, W, H);
+    
+    // === OCEAN BACKGROUND ===
+    // Deep gradient
+    const bgGrad = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, Math.max(W,H));
+    bgGrad.addColorStop(0, '#0a3d5c');
+    bgGrad.addColorStop(0.5, '#072a40');
+    bgGrad.addColorStop(1, '#041520');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+    
+    // Light rays from top
+    ctx.save();
+    ctx.globalAlpha = 0.06;
+    for(let i = 0; i < 5; i++) {
+        const rx = (W * 0.15 + i * W * 0.18 + Math.sin(frameCount*0.005+i)*30) % (W+200) - 100;
+        const grad = ctx.createLinearGradient(rx, 0, rx, H);
+        grad.addColorStop(0, '#4fc3f7');
+        grad.addColorStop(1, 'transparent');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(rx - 30, 0);
+        ctx.lineTo(rx - 80 + Math.sin(frameCount*0.008+i)*20, H);
+        ctx.lineTo(rx + 80 + Math.sin(frameCount*0.008+i)*20, H);
+        ctx.lineTo(rx + 30, 0);
+        ctx.fill();
+    }
+    ctx.restore();
+    
+    // Caustic light patterns
+    ctx.save();
+    ctx.globalAlpha = 0.025;
+    for(let i = 0; i < 8; i++) {
+        const cx = (i * 500 + frameCount * 0.3) % (W + 400) - 200;
+        const cy = 100 + Math.sin(frameCount * 0.015 + i * 2) * 60;
+        ctx.fillStyle = '#4fc3f7';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 80 + Math.sin(frameCount*0.02+i)*30, 25, Math.sin(frameCount*0.01+i)*0.3, 0, Math.PI*2);
+        ctx.fill();
+    }
+    ctx.restore();
+    
+    ctx.save();
+    ctx.translate(-camera.x, -camera.y);
+    
+    // === WORLD DECORATIONS ===
+    renderWorldDeco();
+    
+    // === FOOD PARTICLES ===
+    foodParticles.forEach(fp => {
+        const bob = Math.sin(frameCount * 0.03 + fp.bobPhase) * 3;
+        ctx.save();
+        ctx.globalAlpha = 0.8;
+        ctx.shadowColor = fp.color;
+        ctx.shadowBlur = 8;
+        ctx.fillStyle = fp.color;
+        ctx.beginPath();
+        ctx.arc(fp.x, fp.y + bob, fp.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    });
+    
+    // === AI FISH ===
+    fishes.forEach(f => {
+        if(!f.alive) return;
+        drawFish(f);
+    });
+    
+    // === PLAYER ===
+    if(player.alive) drawPlayer();
+    
+    // === EFFECTS ===
+    effects.forEach(e => {
+        const alpha = e.life / e.maxLife;
+        if(e.type === 'pop') {
+            e.x += e.vx; e.y += e.vy; e.vy -= 0.1;
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = e.color;
+            ctx.beginPath();
+            ctx.arc(e.x, e.y, e.size * alpha, 0, Math.PI*2);
+            ctx.fill();
+            ctx.restore();
+        } else if(e.type === 'ring') {
+            e.r += (e.maxR - e.r) * 0.1;
+            ctx.save();
+            ctx.globalAlpha = alpha * 0.4;
+            ctx.strokeStyle = '#4fc3f7';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(e.x, e.y, e.r, 0, Math.PI*2);
+            ctx.stroke();
+            ctx.restore();
+        }
+    });
+    
+    // === BUBBLES (ambient) ===
+    if(frameCount % 30 === 0) {
+        bubbles.push({x: camera.x + Math.random()*W, y: camera.y + H + 20, size: 2+Math.random()*5, speed: 0.5+Math.random()*1});
+    }
+    bubbles.forEach(b => {
+        b.y -= b.speed;
+        b.x += Math.sin(frameCount*0.02+b.size)*0.3;
+        ctx.save();
+        ctx.globalAlpha = 0.25;
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.size, 0, Math.PI*2);
+        ctx.stroke();
+        // Highlight
+        ctx.globalAlpha = 0.15;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(b.x - b.size*0.3, b.y - b.size*0.3, b.size*0.25, 0, Math.PI*2);
+        ctx.fill();
+        ctx.restore();
+    });
+    bubbles = bubbles.filter(b => b.y > camera.y - 50);
+    
+    ctx.restore();
+    
+    // Size indicator around edible/dangerous fish
+    if(gameRunning && player.alive) drawSizeIndicators();
+}
+
+function drawPlayer() {
+    const x = player.x, y = player.y;
+    const bob = Math.sin(frameCount * 0.06) * 2;
+    
+    ctx.save();
+    ctx.translate(x, y + bob);
+    if(player.flipX) ctx.scale(-1, 1);
+    
+    // Glow
+    ctx.shadowColor = 'rgba(79,195,247,0.6)';
+    ctx.shadowBlur = 20;
+    
+    // Trail effect
+    ctx.globalAlpha = 0.15;
+    const s = player.size * 2;
+    for(let i = 1; i <= 3; i++) {
+        ctx.drawImage(player.img, -s/2 - i*3, -s/2, s, s);
+    }
+    ctx.globalAlpha = 1;
+    
+    // Draw fish
+    if(player.img.complete && player.img.naturalWidth > 0) {
+        ctx.drawImage(player.img, -s/2, -s/2, s, s);
+    } else {
+        // Fallback
+        ctx.fillStyle = '#4fc3f7';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, player.size, player.size*0.6, 0, 0, Math.PI*2);
+        ctx.fill();
+    }
+    ctx.restore();
+}
+
+function drawFish(f) {
+    const x = f.x, y = f.y;
+    const tailWag = Math.sin(f.tailPhase) * 0.3;
+    const s = f.size;
+    
+    ctx.save();
+    ctx.translate(x, y);
+    if(f.flipX) ctx.scale(-1, 1);
+    
+    // Body shadow
+    ctx.globalAlpha = 0.2;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(2, 3, s * 0.9, s * 0.5, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    
+    // Tail
+    ctx.fillStyle = f.color;
+    ctx.globalAlpha = 0.8;
+    ctx.save();
+    ctx.translate(-s*0.7, 0);
+    ctx.rotate(tailWag);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-s*0.5, -s*0.35);
+    ctx.lineTo(-s*0.5, s*0.35);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    ctx.globalAlpha = 1;
+    
+    // Body
+    const bodyGrad = ctx.createRadialGradient(-s*0.1, -s*0.1, 0, 0, 0, s);
+    bodyGrad.addColorStop(0, lightenColor(f.color, 40));
+    bodyGrad.addColorStop(0.7, f.color);
+    bodyGrad.addColorStop(1, darkenColor(f.color, 30));
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s * 0.85, s * 0.5, 0, 0, Math.PI*2);
+    ctx.fill();
+    
+    // Stripes
+    if(f.hasStripes) {
+        ctx.globalAlpha = 0.3;
+        ctx.fillStyle = f.stripeColor;
+        for(let i=-2;i<=2;i++) {
+            ctx.beginPath();
+            ctx.ellipse(i*s*0.2, 0, s*0.05, s*0.35, 0, 0, Math.PI*2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+    }
+    
+    // Dorsal fin
+    ctx.fillStyle = darkenColor(f.color, 20);
+    ctx.beginPath();
+    ctx.moveTo(-s*0.2, -s*0.45);
+    ctx.quadraticCurveTo(s*0.1, -s*0.8, s*0.3, -s*0.45);
+    ctx.fill();
+    
+    // Eye
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(s*0.4, -s*0.1, f.eyeSize, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.beginPath();
+    ctx.arc(s*0.43, -s*0.08, f.eyeSize*0.6, 0, Math.PI*2);
+    ctx.fill();
+    // Eye shine
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(s*0.45, -s*0.13, f.eyeSize*0.2, 0, Math.PI*2);
+    ctx.fill();
+    
+    // Mouth
+    ctx.strokeStyle = darkenColor(f.color, 40);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(s*0.7, s*0.05, s*0.12, 0.2, 1.2);
+    ctx.stroke();
+    
+    ctx.restore();
+}
+
+function drawSizeIndicators() {
+    ctx.save();
+    ctx.translate(-camera.x, -camera.y);
+    fishes.forEach(f => {
+        if(!f.alive) return;
+        const sx = f.x, sy = f.y;
+        // Only show for nearby fish
+        const d = Math.hypot(player.x-f.x, player.y-f.y);
+        if(d > 300) return;
+        
+        if(f.size < player.size * 0.85) {
+            // Edible - green glow
+            ctx.save();
+            ctx.globalAlpha = 0.15 + Math.sin(frameCount*0.08)*0.05;
+            ctx.strokeStyle = '#00e676';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(sx, sy, f.size + 8, 0, Math.PI*2);
+            ctx.stroke();
+            ctx.restore();
+        } else if(f.size > player.size * 1.2) {
+            // Dangerous - red glow
+            ctx.save();
+            ctx.globalAlpha = 0.2 + Math.sin(frameCount*0.1)*0.05;
+            ctx.strokeStyle = '#ff5252';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(sx, sy, f.size + 8, 0, Math.PI*2);
+            ctx.stroke();
+            ctx.restore();
+        }
+    });
+    ctx.restore();
+}
+
+// ============ WORLD DECO ============
+function generateWorldDecorations() {
+    decorations = [];
+    const colors = ['#FF6B6B','#FF8E53','#FECA57','#48DBFB','#FF9FF3','#54A0FF','#00d2d3'];
+    // Coral
+    for(let i = 0; i < 50; i++) {
+        decorations.push({type:'coral', x:Math.random()*WORLD, y:WORLD-40-Math.random()*100, w:12+Math.random()*25, h:30+Math.random()*70, color:colors[Math.floor(Math.random()*colors.length)]});
+    }
+    // Seaweed
+    for(let i = 0; i < 35; i++) {
+        decorations.push({type:'weed', x:Math.random()*WORLD, y:WORLD-30, h:60+Math.random()*100, phase:Math.random()*Math.PI*2});
+    }
+    // Rocks
+    for(let i = 0; i < 20; i++) {
+        decorations.push({type:'rock', x:Math.random()*WORLD, y:WORLD-30-Math.random()*30, w:30+Math.random()*50, h:20+Math.random()*30});
+    }
+}
+
+function renderWorldDeco() {
+    const t = frameCount * 0.02;
+    
+    // Ocean floor
+    const floorGrad = ctx.createLinearGradient(0, WORLD-80, 0, WORLD);
+    floorGrad.addColorStop(0, '#3d5a4a');
+    floorGrad.addColorStop(0.5, '#2d4a3a');
+    floorGrad.addColorStop(1, '#1a3025');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(camera.x, WORLD-60, W, 60);
+    
+    decorations.forEach(d => {
+        // Cull off-screen
+        if(d.x < camera.x-100 || d.x > camera.x+W+100) return;
+        
+        if(d.type === 'coral') {
+            const sway = Math.sin(t + d.x*0.01) * 2;
+            ctx.save();
+            ctx.translate(d.x + sway, d.y);
+            ctx.fillStyle = d.color;
+            ctx.globalAlpha = 0.85;
+            ctx.beginPath();
+            ctx.roundRect(-d.w/2, -d.h, d.w, d.h, d.w/3);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(0, -d.h, d.w/2.2, 0, Math.PI*2);
+            ctx.fill();
+            ctx.restore();
+        }
+        else if(d.type === 'weed') {
+            ctx.save();
+            ctx.strokeStyle = '#2ecc71';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.globalAlpha = 0.6;
+            ctx.beginPath();
+            ctx.moveTo(d.x, d.y);
+            for(let j=1;j<=6;j++){
+                ctx.lineTo(d.x + Math.sin(t*1.5+d.phase+j*0.7)*8, d.y - j*(d.h/6));
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+        else if(d.type === 'rock') {
+            ctx.save();
+            ctx.fillStyle = '#4a5568';
+            ctx.globalAlpha = 0.7;
+            ctx.beginPath();
+            ctx.ellipse(d.x, d.y, d.w, d.h, 0, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = '#718096';
+            ctx.globalAlpha = 0.3;
+            ctx.beginPath();
+            ctx.ellipse(d.x-d.w*0.2, d.y-d.h*0.3, d.w*0.3, d.h*0.3, 0, 0, Math.PI*2);
+            ctx.fill();
+            ctx.restore();
+        }
+    });
+}
+
+// ============ HELPERS ============
+function lightenColor(hex, amt) {
+    let c = hexToRgb(hex);
+    return `rgb(${Math.min(255,c.r+amt)},${Math.min(255,c.g+amt)},${Math.min(255,c.b+amt)})`;
+}
+function darkenColor(hex, amt) {
+    let c = hexToRgb(hex);
+    return `rgb(${Math.max(0,c.r-amt)},${Math.max(0,c.g-amt)},${Math.max(0,c.b-amt)})`;
+}
+function hexToRgb(hex) {
+    hex = hex.replace('#','');
+    return {r:parseInt(hex.substr(0,2),16),g:parseInt(hex.substr(2,2),16),b:parseInt(hex.substr(4,2),16)};
+}
+
+// ============ START ============
+init();
+</script>
+</body>
+</html>

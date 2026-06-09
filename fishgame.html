@@ -1,0 +1,677 @@
+﻿<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🐟 אקווריום הכסף</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;touch-action:none;user-select:none;-webkit-user-select:none;font-family:'Segoe UI',sans-serif}
+canvas{display:block;width:100%;height:100%;position:fixed;top:0;left:0}
+.top-bar{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:10;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;max-width:95vw}
+.btn{background:rgba(255,255,255,0.12);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.2);border-radius:16px;padding:6px 10px;color:#fff;font-size:0.75em;font-weight:bold;cursor:pointer;transition:all 0.2s;font-family:'Segoe UI',sans-serif;white-space:nowrap}
+.btn:active{transform:scale(0.93)}
+.btn-home{border-radius:50%;width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;font-size:1em}
+#shop{position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(5px);z-index:500;display:none;align-items:center;justify-content:center}
+#shop.open{display:flex}
+.shop-box{background:rgba(10,40,70,0.95);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.2);border-radius:20px;padding:20px;width:90%;max-width:360px;max-height:80vh;overflow-y:auto;color:#fff}
+.shop-box h2{text-align:center;margin-bottom:14px}
+.shop-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:rgba(255,255,255,0.08);margin-bottom:8px}
+.shop-item .fish-icon{font-size:2.5em;width:55px;text-align:center}
+.shop-item .info{flex:1}
+.shop-item .info .name{font-weight:bold}
+.shop-item .info .desc{font-size:0.75em;color:rgba(255,255,255,0.6)}
+.buy-btn{padding:6px 14px;border-radius:10px;border:none;font-weight:bold;font-size:0.8em;cursor:pointer}
+.buy-btn.can{background:#FFD700;color:#333}
+.buy-btn.owned{background:rgba(100,255,100,0.3);color:#4f4}
+.buy-btn.cant{background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.4)}
+#memoryOverlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:600;background:rgba(0,20,50,0.6);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px}
+#memoryOverlay.open{display:flex}
+.mem-box{background:rgba(10,30,60,0.95);backdrop-filter:blur(12px);border:1px solid rgba(79,195,247,0.3);border-radius:22px;padding:20px;max-width:380px;width:100%;max-height:90vh;overflow-y:auto;color:#fff}
+</style>
+</head>
+<body>
+<div class="top-bar" style="flex-direction:column;gap:6px">
+    <div style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-home" onclick="location.href='index.html'">🏠</button>
+        <button class="btn" style="background:rgba(255,215,0,0.2);border-color:rgba(255,215,0,0.4);pointer-events:none">🪙 <span id="coins">0</span></button>
+        <button class="btn" style="pointer-events:none">⭐ Lv <span id="level">1</span></button>
+        <button class="btn" style="background:rgba(255,152,0,0.25);border-color:rgba(255,152,0,0.4)" onclick="feedAll()">🍕 האכל</button>
+        <button class="btn" style="background:rgba(79,195,247,0.25);border-color:rgba(79,195,247,0.4)" onclick="makeBubbles()">🫧</button>
+        <button class="btn" style="background:rgba(255,100,150,0.25);border-color:rgba(255,150,180,0.4)" onclick="petFish()">💕</button>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap">
+        <button class="btn" style="background:rgba(100,50,200,0.25);border-color:rgba(150,100,255,0.4)" onclick="toggleNight()" id="nightBtn">🌙</button>
+        <button class="btn" style="background:rgba(79,195,247,0.25);border-color:rgba(79,195,247,0.4)" onclick="toggleMusic()" id="musicBtn">🎵</button>
+        <button class="btn" style="background:rgba(0,200,100,0.25);border-color:rgba(0,200,100,0.4)" onclick="openShop()">🛒 חנות</button>
+        <button class="btn" style="background:rgba(255,100,50,0.25);border-color:rgba(255,150,80,0.4)" onclick="openGames()">🎮 משחקים</button>
+    </div>
+</div>
+<div id="shop"><div class="shop-box"><h2>🐟 חנות דגים</h2><div id="shopList"></div><div style="text-align:center;margin-top:12px"><button class="btn" onclick="closeShop()" style="background:rgba(255,100,100,0.3);border-color:rgba(255,100,100,0.5)">✕ סגור</button></div></div></div>
+
+<!-- Games Menu Overlay -->
+<div id="gamesOverlay" style="position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(5px);z-index:500;display:none;align-items:center;justify-content:center">
+    <div style="background:rgba(10,40,70,0.95);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.2);border-radius:20px;padding:20px;width:90%;max-width:360px;color:#fff">
+        <h2 style="text-align:center;margin-bottom:14px">🎮 משחקים - הרווח מטבעות!</h2>
+        <div style="display:flex;flex-direction:column;gap:10px">
+            <button class="btn" onclick="startMatchGame()" style="padding:14px;font-size:1em;background:rgba(255,152,0,0.3);border-color:rgba(255,152,0,0.5)">🔤 התאמת אות - 5🪙</button>
+            <button class="btn" onclick="startCountGame()" style="padding:14px;font-size:1em;background:rgba(100,200,100,0.3);border-color:rgba(100,200,100,0.5)">🔢 ספירה - 3🪙</button>
+            <button class="btn" onclick="startColorGame()" style="padding:14px;font-size:1em;background:rgba(200,100,255,0.3);border-color:rgba(200,100,255,0.5)">🎨 צבעים - 4🪙</button>
+            <button class="btn" onclick="startSpellGame()" style="padding:14px;font-size:1em;background:rgba(255,50,100,0.3);border-color:rgba(255,100,150,0.5)">📖 הקראה (קשה!) - 8🪙</button>
+            <button class="btn" onclick="startMathGame()" style="padding:14px;font-size:1em;background:rgba(50,150,255,0.3);border-color:rgba(100,180,255,0.5)">➕ חשבון (קשה!) - 10🪙</button>
+            <button class="btn" onclick="startSentenceGame()" style="padding:14px;font-size:1em;background:rgba(255,200,0,0.3);border-color:rgba(255,220,50,0.5)">📝 השלם משפט (הכי קשה!) - 15🪙</button>
+            <button class="btn" onclick="openMemory()" style="padding:14px;font-size:1em;background:rgba(150,100,255,0.3);border-color:rgba(180,130,255,0.5)">🧠 משחק זיכרון - 2🪙</button>
+        </div>
+        <div style="text-align:center;margin-top:14px"><button class="btn" onclick="closeGames()" style="background:rgba(255,100,100,0.3);border-color:rgba(255,100,100,0.5)">✕ סגור</button></div>
+    </div>
+</div>
+
+<!-- Mini Game Overlay -->
+<div id="miniGameOverlay" style="position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(5px);z-index:550;display:none;align-items:center;justify-content:center">
+    <div style="background:rgba(10,40,70,0.95);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.2);border-radius:20px;padding:20px;width:90%;max-width:380px;color:#fff;max-height:85vh;overflow-y:auto">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <span style="font-weight:bold;font-size:1.1em" id="miniGameTitle">🎮</span>
+            <span style="color:#FFD700;font-weight:bold" id="miniGameScore">🪙 0</span>
+            <button onclick="closeMiniGame()" style="background:none;border:none;color:#ff6b6b;font-size:1.5em;cursor:pointer">✕</button>
+        </div>
+        <div id="miniGameContent"></div>
+    </div>
+</div>
+<div id="memoryOverlay"><div class="mem-box"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><span style="font-weight:bold;font-size:1.1em">🧠 Memory Match</span><span style="color:#FFD700;font-weight:bold" id="memScore">🪙 0</span><button onclick="closeMemory()" style="background:none;border:none;color:#ff6b6b;font-size:1.5em;cursor:pointer">✕</button></div><div style="text-align:center;color:rgba(255,255,255,0.7);font-size:0.8em;margin-bottom:10px" id="memRound">Round 1/10</div><div id="memGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div></div></div>
+<canvas id="c"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H, frameCount = 0;
+
+// ===== GAME STATE =====
+let gs = JSON.parse(localStorage.getItem('fishGameState6'))||{coins:0,ownedFish:[],total:0,boost:0};
+const SHOP = [
+    {name:'דג פפיון',emoji:'🎀',imgIdx:6,cost:30,interval:4000},
+    {name:'דג גלימה',emoji:'🦸',imgIdx:7,cost:80,interval:3500},
+    {name:'דג משקפיים',emoji:'🤓',imgIdx:8,cost:150,interval:3000},
+    {name:'דג כנפיים',emoji:'🪽',imgIdx:9,cost:300,interval:2800},
+    {name:'דג צעיף',emoji:'🧣',imgIdx:10,cost:500,interval:2500},
+    {name:'דג מלך',emoji:'👑',imgIdx:11,cost:1000,interval:2000}
+];
+
+// ===== IMAGES =====
+let fishImgs = [];
+// Index 0: main fish, 1-5: base companions, 6-11: shop fish
+const fishFiles = ['char-fish-nobg.png','fish1.png','fish2.png','fish3.png','fish4.png','fish5.png','fish-bowtie.png','fish-cape.png','fish-glasses.png','fish-wings.png','fish-scarf.png','fish-all.png'];
+fishFiles.forEach(src => { const img = new Image(); img.src = src; fishImgs.push(img); });
+let bgImg = new Image(); bgImg.src = 'aqua-bg.jpg';
+
+// ===== WORLD STATE =====
+let myFish = {x:0, y:0, vx:1, vy:0.3, targetX:0, targetY:0, size:90, flipX:false, bobPhase:0, idleTimer:0, state:'swim', lastCoin:Date.now()};
+let companions = [];
+let food = [];
+let bubbles = [];
+let particles = [];
+let hearts = [];
+let collectibles = [];
+let nightMode = false;
+let crab = {x:0, y:0, dir:1, speed:0.4, phase:0};
+let clam = {x:0, y:0, open:0, timer:0};
+let gameCoins = []; // falling coins to collect
+
+function resize(){
+    const dpr = window.devicePixelRatio||1;
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W*dpr; canvas.height = H*dpr;
+    canvas.style.width = W+'px'; canvas.style.height = H+'px';
+    ctx.scale(dpr, dpr);
+    myFish.size = Math.min(W,H)*0.16;
+    crab.x = W*0.3; clam.x = W*0.65; clam.y = H*0.87;
+    if(companions.length===0) generateCompanions();
+}
+
+function generateCompanions(){
+    companions = [];
+    // 5 base companion fish (always present, images 1-5)
+    for(let i=1; i<=5; i++){
+        companions.push({
+            x: W*0.1+Math.random()*W*0.8, y: H*0.15+Math.random()*H*0.5,
+            vx:(Math.random()-0.5)*1.5, vy:(Math.random()-0.5)*0.5,
+            size: Math.min(W,H)*0.13 + Math.random()*Math.min(W,H)*0.03,
+            imgIndex: i, turnTimer:50+Math.random()*100, flipX:Math.random()>0.5,
+            bobPhase: Math.random()*Math.PI*2, followLeader:false, lastCoin:Date.now()+Math.random()*3000
+        });
+    }
+    // Add bought fish from shop (images 6-11)
+    for(let i=0; i<gs.ownedFish.length; i++){
+        const shopIdx = gs.ownedFish[i];
+        if(SHOP[shopIdx]){
+            companions.push({
+                x: W*0.1+Math.random()*W*0.8, y: H*0.1+Math.random()*H*0.6,
+                vx:(Math.random()-0.5)*1.5, vy:(Math.random()-0.5)*0.5,
+                size: Math.min(W,H)*0.12 + Math.random()*Math.min(W,H)*0.02,
+                imgIndex: SHOP[shopIdx].imgIdx, turnTimer:50+Math.random()*100, flipX:Math.random()>0.5,
+                bobPhase: Math.random()*Math.PI*2, followLeader:false, lastCoin:Date.now()+Math.random()*3000
+            });
+        }
+    }
+}
+
+resize();
+window.addEventListener('resize', resize);
+myFish.x = W/2; myFish.y = H/2;
+pickTarget(myFish);
+
+// Tap to move fish + collect coins
+canvas.addEventListener('pointerdown', e => {
+    const tx = e.clientX, ty = e.clientY;
+    // Move fish
+    myFish.targetX = tx; myFish.targetY = ty;
+    myFish.state = 'swim'; myFish.idleTimer = 0;
+    companions.forEach(gf => { gf.followLeader = true; });
+});
+
+// ===== FEATURES =====
+function feedAll(){
+    if(gs.coins<20)return; gs.coins-=20; gs.boost=Date.now()+15000; updateUI(); saveState();
+    for(let i=0;i<6;i++) food.push({x:W*0.15+Math.random()*W*0.7, y:-10, vy:0.4+Math.random()*0.4, size:2.5+Math.random()*2, color:['#ff9800','#ffc107','#8bc34a','#ff5722','#e91e63'][Math.floor(Math.random()*5)], wobble:Math.random()*Math.PI*2});
+}
+function makeBubbles(){
+    for(let i=0;i<8;i++) setTimeout(()=>{bubbles.push({x:myFish.x+(Math.random()-0.5)*30,y:myFish.y,size:2+Math.random()*7,speed:0.8+Math.random()*1.5,wobble:Math.random()*Math.PI*2});},i*60);
+    companions.forEach(gf=>{for(let i=0;i<5;i++) setTimeout(()=>{bubbles.push({x:gf.x+(Math.random()-0.5)*20,y:gf.y,size:2+Math.random()*5,speed:0.7+Math.random()*1.2,wobble:Math.random()*Math.PI*2});},i*80+Math.random()*200);});
+}
+function petFish(){
+    const allF=[{x:myFish.x,y:myFish.y},...companions.map(g=>({x:g.x,y:g.y}))];
+    allF.forEach(f=>{for(let i=0;i<4;i++) hearts.push({x:f.x+(Math.random()-0.5)*30,y:f.y-20,vy:-1-Math.random()*1.5,vx:(Math.random()-0.5)*1,life:60,maxLife:60,size:10+Math.random()*8});});
+}
+function toggleNight(){nightMode=!nightMode;document.getElementById('nightBtn').textContent=nightMode?'☀️':'🌙';}
+
+let audioCtx=null,musicPlaying=false,musicTimer=null;
+function toggleMusic(){
+    if(!musicPlaying){
+        if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+        if(audioCtx.state==='suspended') audioCtx.resume();
+        const master=audioCtx.createGain();master.gain.value=0.35;master.connect(audioCtx.destination);
+        
+        // Longer melody - mix of nursery rhyme styles
+        // Part 1: Wheels on the Bus style
+        // Part 2: Twinkle Twinkle style  
+        // Part 3: If You're Happy and You Know It style
+        const melody=[
+            // Wheels on the Bus (C C C C E E G G E C)
+            262,262,262,262, 330,330, 392,392,330, 262,0,0,
+            262,262,262,262, 330,330, 392,392,330, 262,0,0,
+            // Twinkle Twinkle (C C G G A A G - F F E E D D C)
+            262,262,392,392, 440,440,392,0, 349,349,330,330, 294,294,262,0,
+            392,392,349,349, 330,330,294,0, 392,392,349,349, 330,330,294,0,
+            // Happy melody (C E G C' - G E C G E C)
+            262,330,392,523, 0,392,330,262, 392,330,262,0,
+            294,349,440,523, 0,440,349,294, 349,294,262,0
+        ];
+        // Soft chord accompaniment (plays every 4 notes)
+        const chords=[ 
+            [131,165,196], [131,165,196], [131,165,196], [131,165,196],
+            [131,165,196], [131,165,196], [175,220,262], [175,220,262],
+            [147,175,220], [147,175,220], [131,165,196], [131,165,196],
+            [147,175,220], [147,175,220], [131,165,196], [131,165,196]
+        ];
+        let noteIdx=0;
+        musicPlaying=true;
+        document.getElementById('musicBtn').textContent='🔇';
+        
+        function playNote(){
+            if(!musicPlaying){clearInterval(musicTimer);return;}
+            const now=audioCtx.currentTime;
+            const freq=melody[noteIdx%melody.length];
+            
+            if(freq>0){
+                // Main melody - music box sound
+                const osc=audioCtx.createOscillator();
+                osc.type='sine';
+                osc.frequency.value=freq;
+                const env=audioCtx.createGain();
+                env.gain.setValueAtTime(0.28,now);
+                env.gain.exponentialRampToValueAtTime(0.01,now+0.38);
+                osc.connect(env);env.connect(master);
+                osc.start(now);osc.stop(now+0.4);
+                
+                // Sparkle overtone
+                const osc2=audioCtx.createOscillator();
+                osc2.type='sine';
+                osc2.frequency.value=freq*2;
+                const env2=audioCtx.createGain();
+                env2.gain.setValueAtTime(0.06,now);
+                env2.gain.exponentialRampToValueAtTime(0.01,now+0.15);
+                osc2.connect(env2);env2.connect(master);
+                osc2.start(now);osc2.stop(now+0.2);
+            }
+            
+            // Soft chord pad every 4 notes
+            if(noteIdx%4===0){
+                const chordIdx=Math.floor(noteIdx/4)%chords.length;
+                const chord=chords[chordIdx];
+                chord.forEach(f=>{
+                    const pad=audioCtx.createOscillator();
+                    pad.type='sine';pad.frequency.value=f;
+                    const pEnv=audioCtx.createGain();
+                    pEnv.gain.setValueAtTime(0.04,now);
+                    pEnv.gain.exponentialRampToValueAtTime(0.01,now+1.4);
+                    pad.connect(pEnv);pEnv.connect(master);
+                    pad.start(now);pad.stop(now+1.5);
+                });
+            }
+            noteIdx++;
+        }
+        
+        playNote();
+        musicTimer=setInterval(playNote,380);
+    } else {
+        musicPlaying=false;
+        if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
+        document.getElementById('musicBtn').textContent='🎵';
+    }
+}
+
+// ===== SHOP =====
+function openShop(){document.getElementById('shop').classList.add('open');renderShop();}
+function closeShop(){document.getElementById('shop').classList.remove('open');}
+function renderShop(){
+    let html='';
+    SHOP.forEach((s,i)=>{const owned=gs.ownedFish.indexOf(i)>=0;const canBuy=!owned&&gs.coins>=s.cost;const cls=owned?'owned':(canBuy?'can':'cant');const txt=owned?'✓':(s.cost===0?'חינם':'🪙'+s.cost);
+    html+=`<div class="shop-item"><div class="fish-icon">${s.emoji}</div><div class="info"><div class="name">${s.name}</div><div class="desc">מטבע כל ${s.interval/1000} שניות</div></div><button class="buy-btn ${cls}" onclick="buyFish(${i})">${txt}</button></div>`;});
+    document.getElementById('shopList').innerHTML=html;
+}
+function buyFish(idx){
+    if(gs.ownedFish.indexOf(idx)>=0||gs.coins<SHOP[idx].cost)return;
+    gs.coins-=SHOP[idx].cost;gs.ownedFish.push(idx);
+    companions.push({x:W/2,y:H/2,vx:(Math.random()-0.5)*2,vy:(Math.random()-0.5)*1,size:Math.min(W,H)*0.12+Math.random()*20,imgIndex:SHOP[idx].imgIdx,turnTimer:80,flipX:false,bobPhase:Math.random()*Math.PI*2,followLeader:false,lastCoin:Date.now()});
+    saveState();updateUI();renderShop();playBuy();
+}
+
+// ===== UPDATE (from aquarium.html logic) =====
+function update(){
+    frameCount++;
+    const now=Date.now(), boosted=gs.boost>now;
+    myFish.bobPhase+=0.04;
+
+    // Main fish movement
+    const dx=myFish.targetX-myFish.x,dy=myFish.targetY-myFish.y,dist=Math.hypot(dx,dy);
+    const speed=myFish.state==='chase'?4:3;
+    if(dist>10){myFish.vx+=(dx/dist*speed-myFish.vx)*0.05;myFish.vy+=(dy/dist*speed-myFish.vy)*0.05;}
+    else{myFish.vx*=0.95;myFish.vy*=0.95;myFish.idleTimer++;if(myFish.idleTimer>100){pickTarget(myFish);myFish.idleTimer=0;}}
+    myFish.x+=myFish.vx;myFish.y+=myFish.vy;
+    myFish.x=Math.max(myFish.size,Math.min(W-myFish.size,myFish.x));
+    myFish.y=Math.max(myFish.size+50,Math.min(H-myFish.size-30,myFish.y));
+    myFish.flipX=(Math.abs(myFish.vx)>0.5)?myFish.vx<0:myFish.flipX;
+
+    // Main fish coin drop - REMOVED (coins only from collectibles and games)
+
+    // Chase food
+    if(food.length>0){myFish.targetX=food[0].x;myFish.targetY=food[0].y;myFish.state='chase';}
+    else if(myFish.state==='chase'){myFish.state='swim';pickTarget(myFish);}
+
+    // Companions AI (same as aquarium - follow leader, separation)
+    companions.forEach((gf,i)=>{
+        gf.bobPhase+=0.03;gf.turnTimer--;
+        if(gf.followLeader){
+            const angle=((i+1)/(companions.length+1))*Math.PI-Math.PI/2;
+            const behindDist=60+i*25;
+            const behindX=myFish.x+(myFish.flipX?1:-1)*behindDist*Math.cos(angle*0.5);
+            const behindY=myFish.y+Math.sin(angle)*40;
+            const fdx=behindX-gf.x,fdy=behindY-gf.y,fdist=Math.hypot(fdx,fdy);
+            if(fdist>25){gf.vx+=(fdx/fdist*1.8-gf.vx)*0.025;gf.vy+=(fdy/fdist*1.8-gf.vy)*0.025;}
+            else{gf.followLeader=false;}
+        } else if(food.length>0){
+            const nearest=food.reduce((a,b)=>Math.hypot(gf.x-a.x,gf.y-a.y)<Math.hypot(gf.x-b.x,gf.y-b.y)?a:b);
+            const fdx=nearest.x-gf.x,fdy=nearest.y-gf.y,fdist=Math.hypot(fdx,fdy);
+            if(fdist>15){gf.vx+=(fdx/fdist*2.5-gf.vx)*0.03;gf.vy+=(fdy/fdist*2.5-gf.vy)*0.03;}
+        } else {
+            if(gf.turnTimer<=0){gf.turnTimer=80+Math.random()*120;gf.vx=(Math.random()-0.5)*1.8;gf.vy=(Math.random()-0.5)*0.8;}
+        }
+        gf.x+=gf.vx;gf.y+=gf.vy;
+        // Separation from other companions
+        companions.forEach(other=>{if(other===gf)return;const sdx=gf.x-other.x,sdy=gf.y-other.y,sd=Math.hypot(sdx,sdy);const minD=(gf.size+other.size)*0.4;if(sd<minD&&sd>0){gf.vx+=(sdx/sd)*0.5;gf.vy+=(sdy/sd)*0.5;}});
+        // Separation from main fish
+        const mdx=gf.x-myFish.x,mdy=gf.y-myFish.y,md=Math.hypot(mdx,mdy);
+        if(md<(gf.size+myFish.size)*0.35&&md>0){gf.vx+=(mdx/md)*0.6;gf.vy+=(mdy/md)*0.6;}
+        if(gf.x<50||gf.x>W-50)gf.vx*=-1;if(gf.y<80||gf.y>H-80)gf.vy*=-1;
+        gf.x=Math.max(50,Math.min(W-50,gf.x));gf.y=Math.max(80,Math.min(H-80,gf.y));
+        gf.flipX=(Math.abs(gf.vx)>0.5)?gf.vx>0:gf.flipX;
+        // Companion coin drop - REMOVED
+    });
+
+    // Food
+    food.forEach(f=>{f.y+=f.vy;f.x+=Math.sin(frameCount*0.05+f.wobble)*0.3;});
+    food=food.filter(f=>{
+        const d=Math.hypot(myFish.x-f.x,myFish.y-f.y);
+        if(d<myFish.size*0.4){for(let i=0;i<3;i++)particles.push({x:f.x,y:f.y,vx:(Math.random()-0.5)*2,vy:-1-Math.random(),life:20,maxLife:20,size:2,color:f.color});return false;}
+        for(const gf of companions){if(Math.hypot(gf.x-f.x,gf.y-f.y)<gf.size*0.4)return false;}
+        return f.y<H-20;
+    });
+
+    // Coins removed - only collectibles give coins
+
+    // Bubbles
+    bubbles.forEach(b=>{b.y-=b.speed;b.x+=Math.sin(frameCount*0.03+b.wobble)*0.4;});
+    bubbles=bubbles.filter(b=>b.y>-20);
+    if(frameCount%90===0)bubbles.push({x:myFish.x+(myFish.flipX?15:-15),y:myFish.y-10,size:2+Math.random()*3,speed:0.6+Math.random(),wobble:Math.random()*Math.PI*2});
+    if(frameCount%40===0)bubbles.push({x:Math.random()*W,y:H,size:2+Math.random()*4,speed:0.3+Math.random()*0.8,wobble:Math.random()*Math.PI*2});
+
+    // Particles
+    particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.life--;});
+    particles=particles.filter(p=>p.life>0);
+
+    // Hearts
+    hearts.forEach(h=>{h.x+=h.vx;h.y+=h.vy;h.life--;h.vy*=0.98;});
+    hearts=hearts.filter(h=>h.life>0);
+
+    // Crab
+    crab.phase+=0.1;crab.x+=crab.dir*crab.speed;if(crab.x>W*0.85||crab.x<W*0.15)crab.dir*=-1;
+
+    // Clam
+    clam.timer++;if(clam.timer>120)clam.open=Math.min(1,clam.open+0.02);if(clam.timer>200)clam.open=Math.max(0,clam.open-0.03);if(clam.timer>250)clam.timer=0;
+
+    // Collectibles
+    if((frameCount%120===0||frameCount===60)&&collectibles.length<6) collectibles.push({x:W*0.15+Math.random()*W*0.7,y:H*0.15+Math.random()*H*0.5,type:['🐚','⭐','💎','🌟','✨','🔱'][Math.floor(Math.random()*6)],life:900,bobPhase:Math.random()*Math.PI*2});
+    collectibles.forEach(c=>{c.life--;c.bobPhase+=0.03;});
+    collectibles=collectibles.filter(c=>{
+        if(c.life<=0)return false;
+        const d=Math.hypot(myFish.x-c.x,myFish.y-c.y);
+        if(d<myFish.size*0.5){gs.coins+=2;gs.total+=2;updateUI();saveState();syncMain(2);playDing();for(let i=0;i<5;i++)particles.push({x:c.x,y:c.y,vx:(Math.random()-0.5)*3,vy:(Math.random()-0.5)*3,life:25,maxLife:25,size:3,color:'#FFD700'});return false;}
+        return true;
+    });
+}
+
+function pickTarget(f){f.targetX=50+Math.random()*(W-100);f.targetY=80+Math.random()*(H-180);}
+
+// ===== RENDER (from aquarium.html) =====
+function render(){
+    ctx.clearRect(0,0,W,H);
+    const t=frameCount*0.015;
+
+    // Background
+    ctx.fillStyle='#0b4a6b';ctx.fillRect(0,0,W,H);
+    if(bgImg.complete&&bgImg.naturalWidth>0){
+        ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+        const sc=Math.max(W/bgImg.naturalWidth,H/bgImg.naturalHeight);
+        const dw=bgImg.naturalWidth*sc,dh=bgImg.naturalHeight*sc;
+        ctx.drawImage(bgImg,(W-dw)/2,(H-dh)/2,dw,dh);
+    }
+
+    // Animated seaweed overlay
+    const seaweeds=[{x:W*0.08,baseY:H*0.95,h:H*0.3,color:'rgba(50,180,80,0.4)',phase:0},{x:W*0.12,baseY:H*0.95,h:H*0.35,color:'rgba(40,160,70,0.35)',phase:1},{x:W*0.05,baseY:H*0.9,h:H*0.25,color:'rgba(60,200,90,0.3)',phase:2},{x:W*0.88,baseY:H*0.95,h:H*0.3,color:'rgba(50,180,80,0.4)',phase:3},{x:W*0.92,baseY:H*0.95,h:H*0.32,color:'rgba(40,160,70,0.35)',phase:4},{x:W*0.95,baseY:H*0.9,h:H*0.25,color:'rgba(60,200,90,0.3)',phase:5},{x:W*0.4,baseY:H*0.98,h:H*0.2,color:'rgba(50,170,80,0.3)',phase:6},{x:W*0.55,baseY:H*0.98,h:H*0.22,color:'rgba(40,150,70,0.3)',phase:7}];
+    seaweeds.forEach(ca=>{ctx.save();ctx.strokeStyle=ca.color;ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(ca.x,ca.baseY);for(let j=1;j<=6;j++)ctx.lineTo(ca.x+Math.sin(t*1.5+ca.phase+j*0.7)*(8+j*2),ca.baseY-j*(ca.h/6));ctx.stroke();ctx.restore();});
+
+    // Floating particles
+    for(let i=0;i<15;i++){const px=(W*0.1+i*W*0.06+Math.sin(t*0.5+i*2)*30)%W;const py=(H*0.1+i*H*0.065+Math.cos(t*0.3+i*1.5)*20+frameCount*0.1*((i%3)*0.2+0.1))%H;ctx.save();ctx.globalAlpha=0.2+Math.sin(t+i)*0.1;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px,py,1+Math.sin(t*2+i)*0.5,0,Math.PI*2);ctx.fill();ctx.restore();}
+
+    // Light shimmer
+    for(let i=0;i<6;i++){ctx.save();ctx.globalAlpha=0.03+Math.sin(t*0.8+i)*0.015;ctx.fillStyle='#87ceeb';ctx.beginPath();ctx.arc(W*0.05+i*W*0.18+Math.sin(t*0.4+i*1.2)*15,H*0.6+Math.cos(t*0.5+i*2)*H*0.15,20+Math.sin(t+i)*8,0,Math.PI*2);ctx.fill();ctx.restore();}
+
+    // Bubbles
+    bubbles.forEach(b=>{ctx.save();ctx.globalAlpha=0.4;ctx.strokeStyle='rgba(255,255,255,0.6)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(b.x,b.y,b.size,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=0.2;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(b.x-b.size*0.3,b.y-b.size*0.3,b.size*0.25,0,Math.PI*2);ctx.fill();ctx.restore();});
+
+    // Companions
+    companions.forEach(gf=>{
+        const x=gf.x,y=gf.y+Math.sin(gf.bobPhase)*4,s=gf.size;
+        const img=fishImgs[gf.imgIndex];
+        ctx.save();ctx.translate(x,y);if(gf.flipX)ctx.scale(-1,1);
+        if(img&&img.complete&&img.naturalWidth>0){ctx.drawImage(img,-s*0.5,-s*0.5,s,s);}
+        ctx.restore();
+    });
+
+    // My fish
+    const fx=myFish.x,fy=myFish.y+Math.sin(myFish.bobPhase)*4,fs=myFish.size;
+    ctx.save();ctx.translate(fx,fy);if(myFish.flipX)ctx.scale(-1,1);
+    const mainImg=fishImgs[0];
+    if(mainImg&&mainImg.complete&&mainImg.naturalWidth>0){ctx.drawImage(mainImg,-fs*0.55,-fs*0.55,fs*1.1,fs*1.1);}
+    ctx.restore();
+
+    // Food
+    food.forEach(f=>{ctx.save();ctx.shadowColor=f.color;ctx.shadowBlur=5;ctx.fillStyle=f.color;ctx.beginPath();ctx.arc(f.x,f.y,f.size,0,Math.PI*2);ctx.fill();ctx.restore();});
+
+    // Particles
+    particles.forEach(p=>{ctx.save();ctx.globalAlpha=p.life/p.maxLife;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();ctx.restore();});
+
+    // Crab
+    ctx.save();ctx.translate(crab.x,H*0.88);if(crab.dir<0)ctx.scale(-1,1);
+    ctx.fillStyle='#e74c3c';ctx.beginPath();ctx.ellipse(0,0,14,10,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#c0392b';ctx.beginPath();ctx.ellipse(-16,-2,7,5,-0.3,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(16,-2,7,5,0.3,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-4,-8,3,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(4,-8,3,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-4,-8,1.5,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(4,-8,1.5,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#c0392b';ctx.lineWidth=1.5;for(let l=0;l<3;l++){const la=Math.sin(crab.phase+l*1.5)*0.3;ctx.beginPath();ctx.moveTo(-8+l*4,8);ctx.lineTo(-10+l*4+Math.sin(la)*3,14);ctx.stroke();ctx.beginPath();ctx.moveTo(8-l*4,8);ctx.lineTo(10-l*4+Math.sin(la+1)*3,14);ctx.stroke();}
+    ctx.restore();
+
+    // Clam
+    ctx.save();ctx.translate(clam.x,H*0.87);
+    ctx.fillStyle='#d4a76a';ctx.beginPath();ctx.ellipse(0,4,18,8,0,0,Math.PI);ctx.fill();
+    ctx.save();ctx.rotate(-clam.open*0.6);ctx.fillStyle='#c4956e';ctx.beginPath();ctx.ellipse(0,-2,18,8,0,Math.PI,Math.PI*2);ctx.fill();ctx.restore();
+    if(clam.open>0.3){ctx.globalAlpha=clam.open;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,5,0,Math.PI*2);ctx.fill();ctx.globalAlpha=clam.open*0.3;ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fill();}
+    ctx.restore();
+
+    // Hearts
+    hearts.forEach(h=>{ctx.save();ctx.globalAlpha=h.life/h.maxLife;ctx.font=h.size+'px Segoe UI';ctx.textAlign='center';ctx.fillText('💕',h.x,h.y);ctx.restore();});
+
+    // Collectibles
+    collectibles.forEach(c=>{const bob=Math.sin(c.bobPhase)*5;ctx.save();ctx.globalAlpha=Math.min(1,c.life/50);ctx.font='24px Segoe UI';ctx.textAlign='center';ctx.fillText(c.type,c.x,c.y+bob);ctx.globalAlpha*=0.2;ctx.fillStyle='#FFD700';ctx.beginPath();ctx.arc(c.x,c.y+bob,16,0,Math.PI*2);ctx.fill();ctx.restore();});
+
+    // Night mode
+    if(nightMode){ctx.save();ctx.globalAlpha=0.45;ctx.fillStyle='#0a0520';ctx.fillRect(0,0,W,H);ctx.globalAlpha=0.3;ctx.fillStyle='rgba(79,195,247,0.15)';ctx.beginPath();ctx.arc(myFish.x,myFish.y,myFish.size*0.6,0,Math.PI*2);ctx.fill();companions.forEach(gf=>{ctx.beginPath();ctx.arc(gf.x,gf.y,gf.size*0.5,0,Math.PI*2);ctx.fill();});ctx.restore();}
+}
+
+// ===== MEMORY GAME =====
+const memLevels=[[["umbrella","☂️"],["cat","🐱"],["sun","☀️"],["fish","🐟"]],[["dog","🐶"],["apple","🍎"],["star","⭐"],["moon","🌙"]],[["tree","🌳"],["bird","🐦"],["flower","🌸"],["heart","❤️"]],[["car","🚗"],["house","🏠"],["ball","⚽"],["book","📚"]],[["milk","🥛"],["cake","🎂"],["egg","🥚"],["bread","🍞"]],[["hand","✋"],["eye","👁️"],["nose","👃"],["ear","👂"]],[["hat","🎩"],["shoe","👟"],["bag","🎒"],["ring","💍"]],[["lion","🦁"],["frog","🐸"],["duck","🦆"],["bear","🐻"]],[["rain","🌧️"],["snow","❄️"],["fire","🔥"],["wind","💨"]],[["piano","🎹"],["drum","🥁"],["guitar","🎸"],["bell","🔔"]]];
+let memRound=0,memFlipped=[],memMatched=0,memLock=false,memCoins=0;
+function openMemory(){document.getElementById('memoryOverlay').classList.add('open');setupMemRound();}
+function closeMemory(){document.getElementById('memoryOverlay').classList.remove('open');}
+function setupMemRound(){memFlipped=[];memMatched=0;memLock=false;document.getElementById('memRound').textContent='Round '+(memRound+1)+'/10';let pairs=memLevels[memRound],cards=[];pairs.forEach(p=>{cards.push({type:'word',content:p[0],pairId:p[0]});cards.push({type:'emoji',content:p[1],pairId:p[0]});});for(let i=cards.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}const grid=document.getElementById('memGrid');grid.innerHTML='';cards.forEach(c=>{const card=document.createElement('div');card.style.cssText='aspect-ratio:1.3;background:rgba(30,100,180,0.4);backdrop-filter:blur(6px);border:1.5px solid rgba(255,255,255,0.25);border-radius:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:2em;transition:all 0.3s;color:#fff';card.textContent='❓';card.dataset.pairId=c.pairId;card.dataset.type=c.type;card.dataset.content=c.content;card.dataset.flipped='0';card.onclick=()=>flipMemCard(card);grid.appendChild(card);});}
+function flipMemCard(card){if(memLock||card.dataset.flipped==='1')return;card.dataset.flipped='1';card.textContent=card.dataset.content;card.style.background='rgba(255,255,255,0.2)';card.style.fontSize=card.dataset.type==='emoji'?'2.2em':'1em';if(card.dataset.type==='word')speakMem(card.dataset.content);memFlipped.push(card);if(memFlipped.length===2){memLock=true;const[c1,c2]=memFlipped;if(c1.dataset.pairId===c2.dataset.pairId&&c1!==c2){setTimeout(()=>{c1.style.background='rgba(72,187,120,0.3)';c1.style.borderColor='#48bb78';c2.style.background='rgba(72,187,120,0.3)';c2.style.borderColor='#48bb78';memMatched++;memCoins+=2;gs.coins+=2;gs.total+=2;updateUI();saveState();syncMain(2);document.getElementById('memScore').textContent='🪙 '+memCoins;playDing();if(memMatched===4){setTimeout(()=>{memRound++;if(memRound>=10)memRound=0;setupMemRound();},1200);}memFlipped=[];memLock=false;},300);}else{setTimeout(()=>{c1.dataset.flipped='0';c1.textContent='❓';c1.style.background='rgba(30,100,180,0.4)';c1.style.fontSize='2em';c2.dataset.flipped='0';c2.textContent='❓';c2.style.background='rgba(30,100,180,0.4)';c2.style.fontSize='2em';memFlipped=[];memLock=false;},900);}}}
+function speakMem(w){if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w);u.lang='en-US';u.rate=0.85;speechSynthesis.speak(u);}}
+
+// ===== GAMES MENU =====
+function openGames(){document.getElementById('gamesOverlay').style.display='flex';}
+function closeGames(){document.getElementById('gamesOverlay').style.display='none';}
+function closeMiniGame(){document.getElementById('miniGameOverlay').style.display='none';}
+let miniScore=0;
+
+// === MATCHING GAME (letter to picture) ===
+function startMatchGame(){
+    closeGames();miniScore=0;
+    document.getElementById('miniGameOverlay').style.display='flex';
+    document.getElementById('miniGameTitle').textContent='🔤 התאם אות לתמונה';
+    document.getElementById('miniGameScore').textContent='🪙 0';
+    nextMatchRound();
+}
+const matchData=[{letter:'A',emoji:'🍎',word:'Apple'},{letter:'B',emoji:'🐝',word:'Bee'},{letter:'C',emoji:'🐱',word:'Cat'},{letter:'D',emoji:'🐶',word:'Dog'},{letter:'E',emoji:'🥚',word:'Egg'},{letter:'F',emoji:'🐸',word:'Frog'},{letter:'G',emoji:'🍇',word:'Grapes'},{letter:'H',emoji:'🏠',word:'House'},{letter:'I',emoji:'🍦',word:'Ice cream'},{letter:'J',emoji:'🤹',word:'Juggle'},{letter:'K',emoji:'🪁',word:'Kite'},{letter:'L',emoji:'🦁',word:'Lion'}];
+function nextMatchRound(){
+    const items=[...matchData].sort(()=>Math.random()-0.5).slice(0,4);
+    const correct=items[Math.floor(Math.random()*4)];
+    let html=`<div style="text-align:center;margin-bottom:15px"><span style="font-size:3em">${correct.emoji}</span><div style="color:rgba(255,255,255,0.6);margin-top:5px">מה האות הראשונה?</div></div>`;
+    html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">';
+    items.forEach(item=>{
+        html+=`<button onclick="checkMatch('${item.letter}','${correct.letter}')" style="padding:18px;font-size:2em;border-radius:14px;border:2px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:#fff;cursor:pointer;font-weight:bold">${item.letter}</button>`;
+    });
+    html+='</div>';
+    document.getElementById('miniGameContent').innerHTML=html;
+}
+function checkMatch(picked,correct){
+    if(picked===correct){
+        miniScore+=5;gs.coins+=5;gs.total+=5;updateUI();saveState();syncMain(5);playDing();
+        document.getElementById('miniGameScore').textContent='🪙 '+miniScore;
+        speakMem('Great!');
+        setTimeout(nextMatchRound,600);
+    } else {
+        speakMem('Try again');
+        // Flash red
+        event.target.style.background='rgba(255,50,50,0.3)';
+        setTimeout(()=>{event.target.style.background='rgba(255,255,255,0.1)';},500);
+    }
+}
+
+// === COUNTING GAME ===
+function startCountGame(){
+    closeGames();miniScore=0;
+    document.getElementById('miniGameOverlay').style.display='flex';
+    document.getElementById('miniGameTitle').textContent='🔢 כמה יש?';
+    document.getElementById('miniGameScore').textContent='🪙 0';
+    nextCountRound();
+}
+const numberWords=['','one','two','three','four','five','six','seven','eight','nine','ten'];
+function nextCountRound(){
+    const emojis=['🐟','⭐','🐚','🦀','🐙','🌊','💎','🫧'];
+    const emoji=emojis[Math.floor(Math.random()*emojis.length)];
+    const count=2+Math.floor(Math.random()*6);
+    let display='';for(let i=0;i<count;i++)display+=emoji+' ';
+    const options=[count];
+    while(options.length<4){const n=1+Math.floor(Math.random()*8);if(options.indexOf(n)===-1)options.push(n);}
+    options.sort(()=>Math.random()-0.5);
+    let html=`<div style="text-align:center;margin-bottom:15px;font-size:2em;line-height:1.5">${display}</div>`;
+    html+=`<div style="text-align:center;color:rgba(255,255,255,0.6);margin-bottom:10px">כמה ${emoji} יש?</div>`;
+    html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">';
+    options.forEach(n=>{
+        html+=`<button onclick="checkCount(${n},${count})" style="padding:14px;font-size:1.3em;border-radius:14px;border:2px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:#fff;cursor:pointer;font-weight:bold">${numberWords[n]}</button>`;
+    });
+    html+='</div>';
+    document.getElementById('miniGameContent').innerHTML=html;
+}
+function checkCount(picked,correct){
+    if(picked===correct){
+        miniScore+=3;gs.coins+=3;gs.total+=3;updateUI();saveState();syncMain(3);playDing();
+        document.getElementById('miniGameScore').textContent='🪙 '+miniScore;
+        speakMem(numberWords[correct]+', Well done!');
+        setTimeout(nextCountRound,600);
+    } else {speakMem('Try again');}
+}
+
+// === COLOR GAME ===
+function startColorGame(){
+    closeGames();miniScore=0;
+    document.getElementById('miniGameOverlay').style.display='flex';
+    document.getElementById('miniGameTitle').textContent='🎨 מה הצבע?';
+    document.getElementById('miniGameScore').textContent='🪙 0';
+    nextColorRound();
+}
+const colorData=[{name:'Red',hex:'#e74c3c',he:'אדום'},{name:'Blue',hex:'#3498db',he:'כחול'},{name:'Green',hex:'#27ae60',he:'ירוק'},{name:'Yellow',hex:'#f1c40f',he:'צהוב'},{name:'Purple',hex:'#9b59b6',he:'סגול'},{name:'Orange',hex:'#e67e22',he:'כתום'},{name:'Pink',hex:'#fd79a8',he:'ורוד'},{name:'Brown',hex:'#795548',he:'חום'}];
+function nextColorRound(){
+    const items=[...colorData].sort(()=>Math.random()-0.5).slice(0,4);
+    const correct=items[Math.floor(Math.random()*4)];
+    let html=`<div style="text-align:center;margin-bottom:15px"><div style="width:80px;height:80px;border-radius:50%;background:${correct.hex};margin:0 auto;border:3px solid rgba(255,255,255,0.3)"></div><div style="color:rgba(255,255,255,0.6);margin-top:8px">מה הצבע הזה?</div></div>`;
+    html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">';
+    items.forEach(item=>{
+        html+=`<button onclick="checkColor('${item.name}','${correct.name}')" style="padding:14px;font-size:1.3em;border-radius:14px;border:2px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:#fff;cursor:pointer;font-weight:bold">${item.name}</button>`;
+    });
+    html+='</div>';
+    document.getElementById('miniGameContent').innerHTML=html;
+}
+function checkColor(picked,correct){
+    if(picked===correct){
+        miniScore+=4;gs.coins+=4;gs.total+=4;updateUI();saveState();syncMain(4);playDing();
+        document.getElementById('miniGameScore').textContent='🪙 '+miniScore;
+        speakMem('Excellent!');
+        setTimeout(nextColorRound,600);
+    } else {speakMem('Try again');}
+}
+
+// === SPELLING / READING GAME (harder - 8 coins) ===
+function startSpellGame(){
+    closeGames();miniScore=0;
+    document.getElementById('miniGameOverlay').style.display='flex';
+    document.getElementById('miniGameTitle').textContent='📖 הקראה';
+    document.getElementById('miniGameScore').textContent='🪙 0';
+    nextSpellRound();
+}
+const spellWords=[{word:'cat',options:['cat','bat','hat','rat']},{word:'dog',options:['dog','fog','log','dig']},{word:'fish',options:['fish','dish','wish','fist']},{word:'bird',options:['bird','word','herd','bard']},{word:'tree',options:['tree','free','three','tee']},{word:'moon',options:['moon','noon','soon','moan']},{word:'star',options:['star','car','bar','scar']},{word:'book',options:['book','look','cook','hook']},{word:'cake',options:['cake','lake','make','take']},{word:'rain',options:['rain','main','pain','gain']},{word:'ship',options:['ship','chip','skip','drip']},{word:'frog',options:['frog','blog','jog','clog']}];
+function nextSpellRound(){
+    const item=spellWords[Math.floor(Math.random()*spellWords.length)];
+    speakMem(item.word);
+    const shuffled=[...item.options].sort(()=>Math.random()-0.5);
+    let html=`<div style="text-align:center;margin-bottom:15px"><div style="font-size:1.2em;color:rgba(255,255,255,0.7)">הקשב למילה ובחר את הכתיב הנכון:</div><button onclick="speakMem('${item.word}')" style="margin-top:10px;padding:12px 24px;border-radius:12px;border:none;background:rgba(79,195,247,0.3);color:#fff;font-size:1.2em;cursor:pointer">🔊 שמע שוב</button></div>`;
+    html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">';
+    shuffled.forEach(w=>{
+        html+=`<button onclick="checkSpell('${w}','${item.word}')" style="padding:16px;font-size:1.4em;border-radius:14px;border:2px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:#fff;cursor:pointer;font-weight:bold;font-family:monospace">${w}</button>`;
+    });
+    html+='</div>';
+    document.getElementById('miniGameContent').innerHTML=html;
+}
+function checkSpell(picked,correct){
+    if(picked===correct){
+        miniScore+=8;gs.coins+=8;gs.total+=8;updateUI();saveState();syncMain(8);playDing();
+        document.getElementById('miniGameScore').textContent='🪙 '+miniScore;
+        speakMem('Perfect! '+correct);
+        setTimeout(nextSpellRound,800);
+    } else {speakMem('No, listen again');setTimeout(()=>speakMem(correct),1000);}
+}
+
+// === MATH GAME (harder - 10 coins) ===
+function startMathGame(){
+    closeGames();miniScore=0;
+    document.getElementById('miniGameOverlay').style.display='flex';
+    document.getElementById('miniGameTitle').textContent='➕ חשבון';
+    document.getElementById('miniGameScore').textContent='🪙 0';
+    nextMathRound();
+}
+function nextMathRound(){
+    const ops=['+','-'];
+    const op=ops[Math.floor(Math.random()*ops.length)];
+    let a,b,answer;
+    if(op==='+'){a=1+Math.floor(Math.random()*10);b=1+Math.floor(Math.random()*10);answer=a+b;}
+    else{a=3+Math.floor(Math.random()*12);b=1+Math.floor(Math.random()*a);answer=a-b;}
+    const options=[answer];
+    while(options.length<4){const n=answer+Math.floor(Math.random()*7)-3;if(n>=0&&options.indexOf(n)===-1)options.push(n);}
+    options.sort(()=>Math.random()-0.5);
+    let html=`<div style="text-align:center;margin-bottom:20px;font-size:2.5em;font-weight:bold">${a} ${op} ${b} = ?</div>`;
+    html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">';
+    options.forEach(n=>{
+        html+=`<button onclick="checkMath(${n},${answer})" style="padding:18px;font-size:2em;border-radius:14px;border:2px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:#fff;cursor:pointer;font-weight:bold">${n}</button>`;
+    });
+    html+='</div>';
+    document.getElementById('miniGameContent').innerHTML=html;
+}
+function checkMath(picked,correct){
+    if(picked===correct){
+        miniScore+=10;gs.coins+=10;gs.total+=10;updateUI();saveState();syncMain(10);playDing();
+        document.getElementById('miniGameScore').textContent='🪙 '+miniScore;
+        speakMem('Awesome! '+correct);
+        setTimeout(nextMathRound,600);
+    } else {speakMem('Try again');}
+}
+
+// === SENTENCE COMPLETION (hardest - 15 coins) ===
+function startSentenceGame(){
+    closeGames();miniScore=0;
+    document.getElementById('miniGameOverlay').style.display='flex';
+    document.getElementById('miniGameTitle').textContent='📝 השלם משפט';
+    document.getElementById('miniGameScore').textContent='🪙 0';
+    nextSentenceRound();
+}
+const sentences=[{text:'The cat is on the ___',answer:'mat',options:['mat','bat','hat','cat']},{text:'I can see the ___',answer:'sun',options:['sun','run','fun','bun']},{text:'The dog likes to ___',answer:'run',options:['run','sit','fly','swim']},{text:'She has a red ___',answer:'hat',options:['hat','cat','bat','mat']},{text:'The bird can ___',answer:'fly',options:['fly','cry','try','dry']},{text:'I like to eat ___',answer:'cake',options:['cake','lake','make','wake']},{text:'The fish is in the ___',answer:'sea',options:['sea','tea','pea','bee']},{text:'We go to bed at ___',answer:'night',options:['night','light','right','sight']},{text:'The sun is ___',answer:'yellow',options:['yellow','blue','green','red']},{text:'I drink water every ___',answer:'day',options:['day','way','say','play']}];
+function nextSentenceRound(){
+    const item=sentences[Math.floor(Math.random()*sentences.length)];
+    speakMem(item.text.replace('___',item.answer));
+    const shuffled=[...item.options].sort(()=>Math.random()-0.5);
+    let html=`<div style="text-align:center;margin-bottom:15px"><div style="font-size:1.3em;color:#fff;font-weight:bold;line-height:1.5">"${item.text}"</div><button onclick="speakMem('${item.text.replace('___',item.answer)}')" style="margin-top:10px;padding:8px 16px;border-radius:10px;border:none;background:rgba(79,195,247,0.3);color:#fff;cursor:pointer">🔊 Listen</button></div>`;
+    html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">';
+    shuffled.forEach(w=>{
+        html+=`<button onclick="checkSentence('${w}','${item.answer}')" style="padding:14px;font-size:1.3em;border-radius:14px;border:2px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:#fff;cursor:pointer;font-weight:bold">${w}</button>`;
+    });
+    html+='</div>';
+    document.getElementById('miniGameContent').innerHTML=html;
+}
+function checkSentence(picked,correct){
+    if(picked===correct){
+        miniScore+=15;gs.coins+=15;gs.total+=15;updateUI();saveState();syncMain(15);playDing();
+        document.getElementById('miniGameScore').textContent='🪙 '+miniScore;
+        speakMem('Amazing! '+correct);
+        setTimeout(nextSentenceRound,800);
+    } else {speakMem('Not quite, try again');}
+}
+
+// ===== UTILITIES =====
+function updateUI(){document.getElementById('coins').textContent=gs.coins;document.getElementById('level').textContent=Math.floor(gs.total/50)+1;}
+function saveState(){localStorage.setItem('fishGameState6',JSON.stringify(gs));}
+function syncMain(n){try{let s=JSON.parse(localStorage.getItem('abcKidsState'));if(s){s.coins=(s.coins||0)+n;localStorage.setItem('abcKidsState',JSON.stringify(s));}}catch(e){}}
+function playDing(){try{const c=new(window.AudioContext||window.webkitAudioContext)();const o=c.createOscillator();const g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.setValueAtTime(880,c.currentTime);o.frequency.setValueAtTime(1320,c.currentTime+0.08);g.gain.setValueAtTime(0.3,c.currentTime);g.gain.exponentialRampToValueAtTime(0.01,c.currentTime+0.3);o.start();o.stop(c.currentTime+0.3);}catch(e){}}
+function playBuy(){try{const c=new(window.AudioContext||window.webkitAudioContext)();const o=c.createOscillator();const g=c.createGain();o.connect(g);g.connect(c.destination);o.type='triangle';o.frequency.setValueAtTime(523,c.currentTime);o.frequency.setValueAtTime(784,c.currentTime+0.15);g.gain.setValueAtTime(0.2,c.currentTime);g.gain.exponentialRampToValueAtTime(0.01,c.currentTime+0.3);o.start();o.stop(c.currentTime+0.3);}catch(e){}}
+
+function loop(){update();render();requestAnimationFrame(loop);}
+updateUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
